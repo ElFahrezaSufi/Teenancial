@@ -22,6 +22,7 @@ import '../utils/pdf_report_builder.dart';
 import '../utils/report_calculator.dart';
 import '../widgets/common/custom_app_bar.dart';
 import '../widgets/common/custom_card.dart';
+import '../widgets/common/teenancial_date_range_picker.dart';
 import '../widgets/transaction/transaction_filter_sheet.dart';
 
 enum ExportFormat { csv, pdf }
@@ -102,7 +103,7 @@ class _EksporScreenState extends State<EksporScreen> {
           end: today,
         );
 
-    final picked = await showDateRangePicker(
+    final picked = await showTeenancialDateRangePicker(
       context: context,
       firstDate: DateTime(2020),
       lastDate: today,
@@ -110,27 +111,7 @@ class _EksporScreenState extends State<EksporScreen> {
         start: current.start.isAfter(today) ? today : current.start,
         end: current.end.isAfter(today) ? today : current.end,
       ),
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: primaryGreen,
-              onPrimary: Colors.white,
-              surface: appBarBg,
-              onSurface: primaryGreen,
-            ),
-            datePickerTheme: const DatePickerThemeData(
-              backgroundColor: appBarBg,
-              surfaceTintColor: Colors.transparent,
-              rangePickerBackgroundColor: appBarBg,
-              rangePickerSurfaceTintColor: Colors.transparent,
-              rangePickerHeaderBackgroundColor: primaryGreen,
-              rangePickerHeaderForegroundColor: Colors.white,
-            ),
-          ),
-          child: child!,
-        );
-      },
+      currentDate: today,
     );
 
     if (picked != null && mounted) {

@@ -7,6 +7,7 @@ import '../../models/transaction_model.dart';
 import '../../providers/category_provider.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/date_helper.dart';
+import '../common/teenancial_date_range_picker.dart';
 
 /// Bottom sheet untuk memilih kriteria filter (periode/rentang tanggal, jenis,
 /// kategori, dan dompet) pada halaman Semua Aktivitas.
@@ -84,7 +85,7 @@ class _TransactionFilterSheetState extends State<TransactionFilterSheet> {
           end: today,
         );
 
-    final picked = await showDateRangePicker(
+    final picked = await showTeenancialDateRangePicker(
       context: context,
       firstDate: DateTime(2020),
       lastDate: today,
@@ -92,27 +93,7 @@ class _TransactionFilterSheetState extends State<TransactionFilterSheet> {
         start: initialRange.start.isAfter(today) ? today : initialRange.start,
         end: initialRange.end.isAfter(today) ? today : initialRange.end,
       ),
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: primaryGreen,
-              onPrimary: Colors.white,
-              surface: appBarBg,
-              onSurface: primaryGreen,
-            ),
-            datePickerTheme: const DatePickerThemeData(
-              backgroundColor: appBarBg,
-              surfaceTintColor: Colors.transparent,
-              rangePickerBackgroundColor: appBarBg,
-              rangePickerSurfaceTintColor: Colors.transparent,
-              rangePickerHeaderBackgroundColor: primaryGreen,
-              rangePickerHeaderForegroundColor: Colors.white,
-            ),
-          ),
-          child: child!,
-        );
-      },
+      currentDate: today,
     );
 
     if (picked != null && mounted) {

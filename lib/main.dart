@@ -326,6 +326,7 @@ class MyApp extends StatelessWidget {
         scaffoldBackgroundColor: scaffoldBg,
         colorScheme: ColorScheme.fromSeed(
           seedColor: primaryGreen,
+          secondary: lightGreen,
           surface: appBarBg,
         ),
         popupMenuTheme: PopupMenuThemeData(
@@ -355,6 +356,7 @@ class MyApp extends StatelessWidget {
           surfaceTintColor: Colors.transparent,
           headerBackgroundColor: primaryGreen,
           headerForegroundColor: Colors.white,
+          rangeSelectionBackgroundColor: iconLightGreen,
           rangePickerBackgroundColor: appBarBg,
           rangePickerSurfaceTintColor: Colors.transparent,
           rangePickerHeaderBackgroundColor: primaryGreen,
