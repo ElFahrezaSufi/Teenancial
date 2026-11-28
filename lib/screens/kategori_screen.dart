@@ -70,11 +70,11 @@ class _KategoriScreenState extends State<KategoriScreen> {
   String _processingLabel = 'Memproses...';
 
   static const List<TransactionType> _tabOrder = [
-    TransactionType.expense,
     TransactionType.income,
-    TransactionType.transfer,
+    TransactionType.expense,
     TransactionType.debt,
     TransactionType.receivable,
+    TransactionType.transfer,
   ];
 
   @override
@@ -265,18 +265,16 @@ class _KategoriScreenState extends State<KategoriScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.fromLTRB(24, 18, 24, 8),
-                  child: Row(
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
                     children: _tabOrder.map((type) {
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: CustomFilterChip(
-                          label: KategoriScreen.typeLabel(type),
-                          selected: _selectedType == type,
-                          onTap: () => setState(() => _selectedType = type),
-                        ),
+                      return CustomFilterChip(
+                        label: KategoriScreen.typeLabel(type),
+                        selected: _selectedType == type,
+                        onTap: () => setState(() => _selectedType = type),
                       );
                     }).toList(),
                   ),
@@ -297,15 +295,20 @@ class _KategoriScreenState extends State<KategoriScreen> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(
-                                'Kategori Kustom (${customList.length}/${CategoryRepository.maxCustomPerType})',
-                                style: const TextStyle(
-                                  color: primaryGreen,
-                                  fontSize: 14,
-                                  fontFamily: 'Inter',
-                                  fontWeight: FontWeight.w700,
+                              Expanded(
+                                child: Text(
+                                  'Kategori Kustom (${customList.length}/${CategoryRepository.maxCustomPerType})',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: primaryGreen,
+                                    fontSize: 14,
+                                    fontFamily: 'Inter',
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                               ),
+                              const SizedBox(width: 8),
                               GestureDetector(
                                 onTap: () => _handleAddOrEdit(),
                                 child: const Row(

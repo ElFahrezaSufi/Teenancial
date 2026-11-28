@@ -425,7 +425,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                   hintText: 'Masukkan password akunmu',
                   errorText: errorText,
                   filled: true,
-                  fillColor: inputBg,
+                  fillColor: scaffoldBg,
                   contentPadding:
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   border: OutlineInputBorder(

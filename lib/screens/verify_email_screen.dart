@@ -196,7 +196,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen>
                   hintText: 'Masukkan password pendaftaran',
                   errorText: errorText,
                   filled: true,
-                  fillColor: inputBg,
+                  fillColor: scaffoldBg,
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 14,
                     vertical: 12,
@@ -507,12 +507,12 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen>
                         child: Text(
                           _isCanceling
                               ? 'Membatalkan pendaftaran...'
-                              : 'Salah email? Batalkan pendaftaran',
+                              : 'Salah email? Batalkan pendaftaran ›',
                           style: const TextStyle(
-                            color: primaryGreen,
+                            color: Colors.redAccent,
                             fontSize: 13,
                             fontFamily: 'Inter',
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
