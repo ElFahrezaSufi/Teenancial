@@ -64,7 +64,8 @@ class _LaporanScreenState extends State<LaporanScreen> {
   }
 
   void _changeMonth(int deltaMonths) {
-    final next = DateTime(_selectedMonth.year, _selectedMonth.month + deltaMonths, 1);
+    final next =
+        DateTime(_selectedMonth.year, _selectedMonth.month + deltaMonths, 1);
     final nowMonth = ReportCalculator.normalizeMonth(DateTime.now());
     if (next.isAfter(nowMonth)) return;
     setState(() {
@@ -120,8 +121,7 @@ class _LaporanScreenState extends State<LaporanScreen> {
       allTransactions,
       _selectedMonth,
     );
-    final monthlyTargetSavings =
-        ReportCalculator.calculateMonthlyTargetSavings(
+    final monthlyTargetSavings = ReportCalculator.calculateMonthlyTargetSavings(
       allTransactions,
       _selectedMonth,
     );
@@ -190,41 +190,41 @@ class _LaporanScreenState extends State<LaporanScreen> {
                             .loadTransactions(),
                       )
                     : RefreshIndicator(
-              color: primaryGreen,
-              backgroundColor: scaffoldBg,
-              onRefresh: () => context
-                  .read<TransactionProvider>()
-                  .loadTransactions(silent: true),
-              child: SingleChildScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(24, 16, 24, 40),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _buildMonthSelector(),
-                    const SizedBox(height: 16),
-                    _buildSummarySection(summary),
-                    const SizedBox(height: 20),
-                    _buildInsightCard(insight),
-                    const SizedBox(height: 20),
-                    _buildCategoryDonutCard(activeBreakdown),
-                    const SizedBox(height: 20),
-                    _buildSixMonthBarCard(trendPoints),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Catatan: Saldo awal dompet, transfer antar-dompet sendiri, pencatatan hutang/piutang, dan penyesuaian saldo otomatis tidak dihitung sebagai pemasukan maupun pengeluaran pada laporan ini.',
-                      style: TextStyle(
-                        color: primaryGreen.withValues(alpha: 0.65),
-                        fontSize: 11,
-                        fontFamily: 'Inter',
-                        fontWeight: FontWeight.w500,
-                        height: 1.4,
+                        color: primaryGreen,
+                        backgroundColor: scaffoldBg,
+                        onRefresh: () => context
+                            .read<TransactionProvider>()
+                            .loadTransactions(silent: true),
+                        child: SingleChildScrollView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.fromLTRB(24, 16, 24, 40),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              _buildMonthSelector(),
+                              const SizedBox(height: 16),
+                              _buildSummarySection(summary),
+                              const SizedBox(height: 20),
+                              _buildInsightCard(insight),
+                              const SizedBox(height: 20),
+                              _buildCategoryDonutCard(activeBreakdown),
+                              const SizedBox(height: 20),
+                              _buildSixMonthBarCard(trendPoints),
+                              const SizedBox(height: 16),
+                              Text(
+                                'Catatan: Saldo awal dompet, transfer antar-dompet sendiri, pencatatan hutang/piutang, dan penyesuaian saldo otomatis tidak dihitung sebagai pemasukan maupun pengeluaran pada laporan ini.',
+                                style: TextStyle(
+                                  color: primaryGreen.withValues(alpha: 0.65),
+                                  fontSize: 11,
+                                  fontFamily: 'Inter',
+                                  fontWeight: FontWeight.w500,
+                                  height: 1.4,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
           ),
         ],
       ),
@@ -1138,15 +1138,19 @@ class _SummaryMetricCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
-          Text(
-            amountText,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: amountColor,
-              fontSize: 14,
-              fontFamily: 'Inter',
-              fontWeight: FontWeight.w800,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              amountText,
+              maxLines: 1,
+              softWrap: false,
+              style: TextStyle(
+                color: amountColor,
+                fontSize: 14,
+                fontFamily: 'Inter',
+                fontWeight: FontWeight.w800,
+              ),
             ),
           ),
           if (badgeText != null && badgeColor != null) ...[

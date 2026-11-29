@@ -21,6 +21,7 @@ import '../utils/saving_planner.dart';
 import '../widgets/common/async_state_view.dart';
 import '../widgets/common/custom_app_bar.dart';
 import '../widgets/common/custom_card.dart';
+import '../widgets/common/dialog_layout.dart';
 import '../widgets/common/loading_overlay.dart';
 import '../widgets/common/target_image.dart';
 import '../widgets/feen/feen_avatar.dart';
@@ -518,13 +519,13 @@ class TargetMenabungScreen extends StatelessWidget {
                           return;
                         }
 
-                        final String deleteMessage =
-                            (!item.isSettled && hasLegacyFunds)
-                                ? 'Target ini hanya memiliki dana catatan lama '
-                                    '(${Formatters.rupiah(legacyAmount)}) yang '
-                                    'tidak pernah memotong dompet. Yakin ingin '
-                                    'menghapus target ini?'
-                                : 'Apakah Anda yakin ingin menghapus target ini?';
+                        final String deleteMessage = (!item.isSettled &&
+                                hasLegacyFunds)
+                            ? 'Target ini hanya memiliki dana catatan lama '
+                                '(${Formatters.rupiah(legacyAmount)}) yang '
+                                'tidak pernah memotong dompet. Yakin ingin '
+                                'menghapus target ini?'
+                            : 'Apakah Anda yakin ingin menghapus target ini?';
 
                         final bool confirm = await showConfirmDialog(
                           context,
@@ -1422,6 +1423,8 @@ class _TargetAllocationDialogState extends State<_TargetAllocationDialog> {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
       ),
+      insetPadding: appDialogInsetPadding,
+      contentPadding: appDialogContentPadding,
       title: Text(
         widget.isDeposit ? 'Tabung ke Target' : 'Tarik Alokasi Target',
         style: const TextStyle(
@@ -1431,7 +1434,7 @@ class _TargetAllocationDialogState extends State<_TargetAllocationDialog> {
           fontSize: 18,
         ),
       ),
-      content: SingleChildScrollView(
+      content: AppDialogContent(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1545,6 +1548,7 @@ class _TargetAllocationDialogState extends State<_TargetAllocationDialog> {
               decoration: InputDecoration(
                 hintText: 'Rp 0',
                 errorText: _errorText,
+                errorMaxLines: 3,
                 filled: true,
                 fillColor: inputBg,
                 border: OutlineInputBorder(
