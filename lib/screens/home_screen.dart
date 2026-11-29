@@ -251,12 +251,12 @@ class _HomeScreenState extends State<HomeScreen> {
               height: 44,
               decoration: BoxDecoration(
                 color: inputBg,
-                borderRadius: BorderRadius.circular(12),
+                shape: BoxShape.circle,
                 border: Border.all(color: primaryGreen, width: 1.5),
               ),
               child: const Icon(
                 Icons.emoji_events_rounded,
-                color: primaryGreen,
+                color: Color(0xFFDAB62C),
                 size: 24,
               ),
             ),
@@ -449,6 +449,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                 const Padding(
                                   padding: EdgeInsets.symmetric(vertical: 6),
                                   child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.center,
                                     mainAxisAlignment:
                                         MainAxisAlignment.spaceBetween,
                                     children: [
@@ -456,14 +458,18 @@ class _HomeScreenState extends State<HomeScreen> {
                                         crossAxisAlignment:
                                             CrossAxisAlignment.start,
                                         children: [
-                                          Skeleton(width: 140, height: 18),
-                                          SizedBox(height: 8),
-                                          Skeleton(width: 90, height: 13),
+                                          Skeleton(width: 150, height: 22),
+                                          SizedBox(height: 12),
+                                          Skeleton(
+                                            width: 110,
+                                            height: 16,
+                                            radius: 100,
+                                          ),
                                         ],
                                       ),
                                       Skeleton(
-                                        width: 50,
-                                        height: 50,
+                                        width: 92,
+                                        height: 92,
                                         radius: 100,
                                       ),
                                     ],
@@ -543,8 +549,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                           label: 'Pemasukan',
                                           circleSize: circleSize,
                                           iconSize: iconSize,
-                                          onTap: () => context
-                                              .push(AppRoutes.pemasukan),
+                                          onTap: () =>
+                                              context.push(AppRoutes.pemasukan),
                                         ),
                                       ),
                                       const SizedBox(width: 6),
