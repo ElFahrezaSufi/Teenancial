@@ -4,16 +4,9 @@ import 'app_colors.dart';
 class AppTextStyles {
   static const TextStyle headerName = TextStyle(
     color: primaryGreen,
-    fontSize: 18,
+    fontSize: 22,
     fontFamily: 'Inter',
     fontWeight: FontWeight.w800,
-  );
-
-  static const TextStyle headerLevel = TextStyle(
-    color: primaryGreen,
-    fontSize: 16,
-    fontFamily: 'Inter',
-    fontWeight: FontWeight.w700,
   );
 
   static const TextStyle sectionTitle = TextStyle(

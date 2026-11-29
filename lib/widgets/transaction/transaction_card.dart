@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../data/category_catalog.dart';
 import '../../models/transaction_model.dart';
 import '../../providers/category_provider.dart';
+import '../../providers/dompet_provider.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/loan_helper.dart';
 import '../common/custom_card.dart';
@@ -14,7 +15,7 @@ class TransactionCard extends StatelessWidget {
   final Function(String) onDelete;
 
   /// Bila true, keterangan transaksi ditampilkan penuh (bisa beberapa baris)
-  /// dan nominal tetap di atas. Dipakai di halaman "Lihat semua".
+  /// alih-alih dibatasi dua baris. Dipakai di halaman "Lihat semua".
   final bool allowSubtitleWrap;
 
   const TransactionCard({
@@ -29,6 +30,8 @@ class TransactionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final catProvider = Provider.of<CategoryProvider?>(context);
+    final dompetProvider = Provider.of<DompetProvider?>(context);
+    final String? walletName = dompetProvider?.getById(item.dompetId)?.nama;
     final cat = catProvider != null
         ? catProvider.resolve(item.categoryId, fallbackType: item.type)
         : CategoryCatalog.getById(
@@ -92,7 +95,8 @@ class TransactionCard extends StatelessWidget {
     String? displaySubtitle;
 
     if (isTargetSettlement) {
-      displayTitle = item.title.trim().isNotEmpty ? item.title.trim() : cat.name;
+      displayTitle =
+          item.title.trim().isNotEmpty ? item.title.trim() : cat.name;
       displaySubtitle = cat.name;
     } else if (isStandardIncomeOrExpense) {
       displayTitle = cat.name;
@@ -108,222 +112,256 @@ class TransactionCard extends StatelessWidget {
       }
     } else {
       displayTitle = item.title;
-      displaySubtitle = item.notes.trim().isNotEmpty
-          ? item.notes.trim()
-          : (isInitialBalance ? 'Saldo Awal' : cat.name);
+      final String trimmedNotes = item.notes.trim();
+      final bool hasWallet = walletName != null && walletName.trim().isNotEmpty;
+      if (isTargetAllocation && hasWallet) {
+        // Tabung = uang keluar dari dompet, Tarik = uang masuk ke dompet.
+        displaySubtitle = item.type == TransactionType.income
+            ? 'Ke ${walletName.trim()}'
+            : 'Dari ${walletName.trim()}';
+      } else {
+        displaySubtitle = trimmedNotes.isNotEmpty
+            ? trimmedNotes
+            : (isInitialBalance ? 'Saldo Awal' : cat.name);
+      }
     }
 
     return CustomCard(
       backgroundColor: cardBg,
       borderRadius: 16,
       padding: const EdgeInsets.only(left: 14, right: 4, top: 12, bottom: 12),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: iconBgColor,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(leadingIcon, color: iconFgColor, size: 22),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Flexible(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // Lebar tetap: ikon (40) + jarak (12) + penanda nominal (16) +
+          // slot menu (40). Sisanya dipakai nominal; judul mengambil sisa
+          // ruang lewat Expanded sehingga tidak ada baris yang meluap.
+          const double fixedWidth = 40 + 12 + 16 + 40;
+          final double amountMaxWidth = constraints.hasBoundedWidth
+              ? (constraints.maxWidth - fixedWidth).clamp(0.0, double.infinity)
+              : double.infinity;
+          return Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: iconBgColor,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(leadingIcon, color: iconFgColor, size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: ConstrainedBox(
+                  // Tinggi isi minimum supaya kartu tanpa keterangan tetap
+                  // setinggi kartu yang punya satu baris keterangan.
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              displayTitle,
+                              style: const TextStyle(
+                                color: primaryGreen,
+                                fontSize: 14,
+                                fontFamily: 'Inter',
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          if (displaySubtitle == null && hasRecurringBadge) ...[
+                            const SizedBox(width: 6),
+                            const _MetaBadge(
+                              icon: Icons.autorenew_rounded,
+                              label: 'Berulang',
+                            ),
+                          ],
+                        ],
+                      ),
+                      if (displaySubtitle != null) ...[
+                        const SizedBox(height: 2),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                displaySubtitle,
+                                style: const TextStyle(
+                                  color: primaryGreen,
+                                  fontSize: 12,
+                                  fontFamily: 'Inter',
+                                  fontWeight: FontWeight.w500,
+                                ),
+                                maxLines: allowSubtitleWrap ? null : 2,
+                                overflow: allowSubtitleWrap
+                                    ? TextOverflow.visible
+                                    : TextOverflow.ellipsis,
+                              ),
+                            ),
+                            if (isTargetSettlement) ...[
+                              const SizedBox(width: 6),
+                              const _MetaBadge(
+                                icon: Icons.flag_outlined,
+                                label: 'Target',
+                              ),
+                            ],
+                            if (hasRecurringBadge) ...[
+                              const SizedBox(width: 6),
+                              const _MetaBadge(
+                                icon: Icons.autorenew_rounded,
+                                label: 'Berulang',
+                              ),
+                            ],
+                          ],
+                        ),
+                      ],
+                      if (isLoan) ...[
+                        const SizedBox(height: 4),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            if (item.dueDate != null)
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.event,
+                                    size: 12,
+                                    color: item.isPaid
+                                        ? primaryGreen
+                                        : (dueInfo?.color ?? primaryGreen),
+                                  ),
+                                  const SizedBox(width: 3),
+                                  Text(
+                                    LoanHelper.formatDueDate(item.dueDate!),
+                                    style: TextStyle(
+                                      color: item.isPaid
+                                          ? primaryGreen
+                                          : (dueInfo?.color ?? primaryGreen),
+                                      fontSize: 11,
+                                      fontFamily: 'Inter',
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            _LoanBadge(
+                              label: item.isPaid
+                                  ? 'Lunas'
+                                  : (item.paidAmount > 0
+                                      ? 'Sisa ${formatCurrency(item.remainingAmount)}'
+                                      : 'Belum Lunas'),
+                              color: item.isPaid
+                                  ? primaryGreen
+                                  : (dueInfo?.isOverdue == true
+                                      ? LoanHelper.overdueColor
+                                      : orangeText),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    width: 16,
+                    child: Text(
+                      prefix.trim(),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: amountColor,
+                        fontSize: 14,
+                        fontFamily: 'Inter',
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: amountMaxWidth),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
                       child: Text(
-                        displayTitle,
-                        style: const TextStyle(
-                          color: primaryGreen,
+                        formatCurrency(item.amount),
+                        style: TextStyle(
+                          color: amountColor,
                           fontSize: 14,
                           fontFamily: 'Inter',
                           fontWeight: FontWeight.w700,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    if (displaySubtitle == null && hasRecurringBadge) ...[
-                      const SizedBox(width: 6),
-                      const _MetaBadge(
-                        icon: Icons.autorenew_rounded,
-                        label: 'Berulang',
-                      ),
-                    ],
-                  ],
-                ),
-                if (displaySubtitle != null) ...[
-                  const SizedBox(height: 2),
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          displaySubtitle,
-                          style: const TextStyle(
-                            color: primaryGreen,
-                            fontSize: 12,
-                            fontFamily: 'Inter',
-                            fontWeight: FontWeight.w500,
-                          ),
-                          maxLines: allowSubtitleWrap ? null : 1,
-                          overflow: allowSubtitleWrap
-                              ? TextOverflow.visible
-                              : TextOverflow.ellipsis,
-                        ),
-                      ),
-                      if (isTargetSettlement) ...[
-                        const SizedBox(width: 6),
-                        const _MetaBadge(
-                          icon: Icons.flag_outlined,
-                          label: 'Target',
-                        ),
-                      ],
-                      if (hasRecurringBadge) ...[
-                        const SizedBox(width: 6),
-                        const _MetaBadge(
-                          icon: Icons.autorenew_rounded,
-                          label: 'Berulang',
-                        ),
-                      ],
-                    ],
                   ),
                 ],
-                if (isLoan) ...[
-                  const SizedBox(height: 4),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 4,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      if (item.dueDate != null)
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.event,
-                              size: 12,
-                              color: item.isPaid
-                                  ? primaryGreen
-                                  : (dueInfo?.color ?? primaryGreen),
-                            ),
-                            const SizedBox(width: 3),
-                            Text(
-                              LoanHelper.formatDueDate(item.dueDate!),
-                              style: TextStyle(
-                                color: item.isPaid
-                                    ? primaryGreen
-                                    : (dueInfo?.color ?? primaryGreen),
-                                fontSize: 11,
-                                fontFamily: 'Inter',
-                                fontWeight: FontWeight.w600,
+              ),
+              // Slot selebar tombol menu selalu disediakan supaya tepi kanan
+              // nominal tetap sejajar untuk semua baris (termasuk transaksi
+              // target menabung & saldo awal yang menunya disembunyikan).
+              SizedBox(
+                width: 40,
+                child: !showActionMenu
+                    ? const SizedBox.shrink()
+                    : PopupMenuButton<String>(
+                        icon: const Icon(
+                          Icons.more_vert,
+                          color: primaryGreen,
+                          size: 20,
+                        ),
+                        onSelected: (value) {
+                          if (value == 'edit') {
+                            onEdit(item);
+                          } else if (value == 'delete') {
+                            onDelete(item.id);
+                          }
+                        },
+                        itemBuilder: (context) => [
+                          if (canEdit)
+                            const PopupMenuItem(
+                              value: 'edit',
+                              child: Row(
+                                children: [
+                                  Icon(Icons.edit_outlined,
+                                      color: primaryGreen),
+                                  SizedBox(width: 8),
+                                  Text(
+                                    'Edit',
+                                    style: TextStyle(color: primaryGreen),
+                                  ),
+                                ],
                               ),
                             ),
-                          ],
-                        ),
-                      _LoanBadge(
-                        label: item.isPaid
-                            ? 'Lunas'
-                            : (item.paidAmount > 0
-                                ? 'Sisa ${formatCurrency(item.remainingAmount)}'
-                                : 'Belum Lunas'),
-                        color: item.isPaid
-                            ? primaryGreen
-                            : (dueInfo?.isOverdue == true
-                                ? LoanHelper.overdueColor
-                                : orangeText),
+                          if (canDelete)
+                            const PopupMenuItem(
+                              value: 'delete',
+                              child: Row(
+                                children: [
+                                  Icon(Icons.delete_outline, color: Colors.red),
+                                  SizedBox(width: 8),
+                                  Text(
+                                    'Hapus',
+                                    style: TextStyle(color: Colors.red),
+                                  ),
+                                ],
+                              ),
+                            ),
+                        ],
                       ),
-                    ],
-                  ),
-                ],
-              ],
-            ),
-          ),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox(
-                width: 16,
-                child: Text(
-                  prefix.trim(),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: amountColor,
-                    fontSize: 14,
-                    fontFamily: 'Inter',
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              Text(
-                formatCurrency(item.amount),
-                style: TextStyle(
-                  color: amountColor,
-                  fontSize: 14,
-                  fontFamily: 'Inter',
-                  fontWeight: FontWeight.w700,
-                ),
               ),
             ],
-          ),
-          // Slot selebar tombol menu selalu disediakan supaya tepi kanan
-          // nominal tetap sejajar untuk semua baris (termasuk transaksi
-          // target menabung & saldo awal yang menunya disembunyikan).
-          SizedBox(
-            width: 40,
-            child: !showActionMenu
-                ? const SizedBox.shrink()
-                : PopupMenuButton<String>(
-                    icon: const Icon(
-                      Icons.more_vert,
-                      color: primaryGreen,
-                      size: 20,
-                    ),
-                    onSelected: (value) {
-                      if (value == 'edit') {
-                        onEdit(item);
-                      } else if (value == 'delete') {
-                        onDelete(item.id);
-                      }
-                    },
-                    itemBuilder: (context) => [
-                      if (canEdit)
-                        const PopupMenuItem(
-                          value: 'edit',
-                          child: Row(
-                            children: [
-                              Icon(Icons.edit_outlined, color: primaryGreen),
-                              SizedBox(width: 8),
-                              Text(
-                                'Edit',
-                                style: TextStyle(color: primaryGreen),
-                              ),
-                            ],
-                          ),
-                        ),
-                      if (canDelete)
-                        const PopupMenuItem(
-                          value: 'delete',
-                          child: Row(
-                            children: [
-                              Icon(Icons.delete_outline, color: Colors.red),
-                              SizedBox(width: 8),
-                              Text(
-                                'Hapus',
-                                style: TextStyle(color: Colors.red),
-                              ),
-                            ],
-                          ),
-                        ),
-                    ],
-                  ),
-          ),
-        ],
+          );
+        },
       ),
     );
   }

@@ -8,6 +8,7 @@ import '../../utils/currency_formatter.dart';
 import '../../utils/date_helper.dart';
 import '../common/custom_text_field.dart';
 import '../common/date_picker_field.dart';
+import '../common/dialog_layout.dart';
 import 'dompet_selection_dropdown.dart';
 
 /// Dialog untuk mencatat pembayaran cicilan (parsial) maupun pelunasan sisa
@@ -128,18 +129,18 @@ class _LoanPaymentDialogState extends State<LoanPaymentDialog> {
     return AlertDialog(
       backgroundColor: scaffoldBg,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-      contentPadding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+      insetPadding: appDialogInsetPadding,
+      contentPadding: appDialogContentPadding,
       title: Text(
         dialogTitle,
         style: const TextStyle(
           color: primaryGreen,
-          fontSize: 17,
+          fontSize: 18,
           fontFamily: 'Inter',
           fontWeight: FontWeight.w800,
         ),
       ),
-      content: SingleChildScrollView(
+      content: AppDialogContent(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -154,24 +155,29 @@ class _LoanPaymentDialogState extends State<LoanPaymentDialog> {
                 ),
               ),
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'Sisa Tagihan',
-                    style: TextStyle(
-                      color: primaryGreen,
-                      fontSize: 12,
-                      fontFamily: 'Inter',
-                      fontWeight: FontWeight.w600,
+                  const Expanded(
+                    child: Text(
+                      'Sisa Tagihan',
+                      style: TextStyle(
+                        color: primaryGreen,
+                        fontSize: 12,
+                        fontFamily: 'Inter',
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
-                  Text(
-                    Formatters.rupiah(_remaining),
-                    style: const TextStyle(
-                      color: primaryGreen,
-                      fontSize: 14,
-                      fontFamily: 'Inter',
-                      fontWeight: FontWeight.w800,
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      Formatters.rupiah(_remaining),
+                      textAlign: TextAlign.end,
+                      style: const TextStyle(
+                        color: primaryGreen,
+                        fontSize: 14,
+                        fontFamily: 'Inter',
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                 ],
@@ -209,6 +215,7 @@ class _LoanPaymentDialogState extends State<LoanPaymentDialog> {
                 decoration: InputDecoration(
                   hintText: 'Rp 0',
                   errorText: _amountError,
+                  errorMaxLines: 3,
                   filled: true,
                   fillColor: inputBg,
                   contentPadding: const EdgeInsets.symmetric(
@@ -258,24 +265,29 @@ class _LoanPaymentDialogState extends State<LoanPaymentDialog> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      'Saldo tercatat di dompet:',
-                      style: TextStyle(
-                        color: insufficient ? Colors.red : primaryGreen,
-                        fontSize: 12,
-                        fontFamily: 'Inter',
-                        fontWeight: FontWeight.w500,
+                    Expanded(
+                      child: Text(
+                        'Saldo tercatat di dompet:',
+                        style: TextStyle(
+                          color: insufficient ? Colors.red : primaryGreen,
+                          fontSize: 12,
+                          fontFamily: 'Inter',
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
-                    Text(
-                      Formatters.rupiah(selectedDompet.jumlah),
-                      style: TextStyle(
-                        color: insufficient ? Colors.red : primaryGreen,
-                        fontSize: 12,
-                        fontFamily: 'Inter',
-                        fontWeight: FontWeight.w700,
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        Formatters.rupiah(selectedDompet.jumlah),
+                        textAlign: TextAlign.end,
+                        style: TextStyle(
+                          color: insufficient ? Colors.red : primaryGreen,
+                          fontSize: 12,
+                          fontFamily: 'Inter',
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ],
