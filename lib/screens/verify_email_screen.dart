@@ -10,6 +10,7 @@ import '../providers/auth_provider.dart';
 import '../routes/app_router.dart';
 import '../theme/app_colors.dart';
 import '../utils/error_mapper.dart';
+import '../widgets/common/dialog_layout.dart';
 
 class VerifyEmailScreen extends StatefulWidget {
   const VerifyEmailScreen({super.key});
@@ -155,6 +156,8 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen>
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
+          insetPadding: appDialogInsetPadding,
+          contentPadding: appDialogContentPadding,
           title: const Text(
             'Verifikasi Password',
             style: TextStyle(
@@ -164,58 +167,61 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen>
               fontSize: 18,
             ),
           ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Sesi masukmu sudah agak lama. Masukkan password yang kamu pakai saat mendaftar untuk membatalkan pendaftaran ini.',
-                style: TextStyle(
-                  color: primaryGreen.withValues(alpha: 0.85),
-                  fontFamily: 'Inter',
-                  fontSize: 13,
-                  height: 1.4,
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                obscureText: obscure,
-                autofocus: true,
-                onChanged: (val) {
-                  typedPassword = val;
-                  if (errorText != null && val.trim().isNotEmpty) {
-                    setDialogState(() => errorText = null);
-                  }
-                },
-                style: const TextStyle(
-                  color: primaryGreen,
-                  fontFamily: 'Inter',
-                  fontWeight: FontWeight.w600,
-                ),
-                decoration: InputDecoration(
-                  hintText: 'Masukkan password pendaftaran',
-                  errorText: errorText,
-                  filled: true,
-                  fillColor: scaffoldBg,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
+          content: AppDialogContent(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Sesi masukmu sudah agak lama. Masukkan password yang kamu pakai saat mendaftar untuk membatalkan pendaftaran ini.',
+                  style: TextStyle(
+                    color: primaryGreen.withValues(alpha: 0.85),
+                    fontFamily: 'Inter',
+                    fontSize: 13,
+                    height: 1.4,
                   ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(color: primaryGreen),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  obscureText: obscure,
+                  autofocus: true,
+                  onChanged: (val) {
+                    typedPassword = val;
+                    if (errorText != null && val.trim().isNotEmpty) {
+                      setDialogState(() => errorText = null);
+                    }
+                  },
+                  style: const TextStyle(
+                    color: primaryGreen,
+                    fontFamily: 'Inter',
+                    fontWeight: FontWeight.w600,
                   ),
-                  suffixIcon: IconButton(
-                    icon: Icon(
-                      obscure ? Icons.visibility_off : Icons.visibility,
-                      color: primaryGreen,
-                      size: 18,
+                  decoration: InputDecoration(
+                    hintText: 'Masukkan password pendaftaran',
+                    errorText: errorText,
+                    errorMaxLines: 3,
+                    filled: true,
+                    fillColor: scaffoldBg,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
                     ),
-                    onPressed: () => setDialogState(() => obscure = !obscure),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(color: primaryGreen),
+                    ),
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        obscure ? Icons.visibility_off : Icons.visibility,
+                        color: primaryGreen,
+                        size: 18,
+                      ),
+                      onPressed: () => setDialogState(() => obscure = !obscure),
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           actions: [
             TextButton(
@@ -564,8 +570,9 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen>
                     ),
                     const SizedBox(height: 14),
                     OutlinedButton(
-                      onPressed:
-                          (_cooldown > 0 || _isBusy) ? null : _handleResendEmail,
+                      onPressed: (_cooldown > 0 || _isBusy)
+                          ? null
+                          : _handleResendEmail,
                       style: OutlinedButton.styleFrom(
                         foregroundColor: primaryGreen,
                         padding: const EdgeInsets.symmetric(vertical: 14),
