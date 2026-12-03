@@ -535,37 +535,41 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen>
                       ),
                     ),
                     const SizedBox(height: 20),
-                    GestureDetector(
-                      onTap: _isBusy ? null : _handleCheckVerification,
-                      child: Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        decoration: BoxDecoration(
-                          color: _isBusy
-                              ? primaryGreen.withValues(alpha: 0.7)
-                              : primaryGreen,
-                          borderRadius: BorderRadius.circular(14),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: _isBusy ? null : _handleCheckVerification,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: primaryGreen,
+                          foregroundColor: Colors.white,
+                          disabledBackgroundColor:
+                              primaryGreen.withValues(alpha: 0.7),
+                          disabledForegroundColor: Colors.white,
+                          elevation: 0,
+                          minimumSize: const Size(double.infinity, 52),
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
                         ),
-                        child: Center(
-                          child: _isChecking
-                              ? const SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                    color: Colors.white,
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : const Text(
-                                  'Saya Sudah Verifikasi',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
-                                    fontFamily: 'Inter',
-                                  ),
+                        child: _isChecking
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  color: Colors.white,
+                                  strokeWidth: 2,
                                 ),
-                        ),
+                              )
+                            : const Text(
+                                'Saya Sudah Verifikasi',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                  fontFamily: 'Inter',
+                                ),
+                              ),
                       ),
                     ),
                     const SizedBox(height: 14),

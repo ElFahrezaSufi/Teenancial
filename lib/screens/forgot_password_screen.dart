@@ -197,32 +197,59 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                                 ),
                                 const SizedBox(height: 32),
                                 Center(
-                                  child: GestureDetector(
-                                    onTap: _goBackToLogin,
-                                    child: const Text.rich(
-                                      TextSpan(
-                                        children: [
-                                          TextSpan(
-                                            text: 'Ingat passwordmu? ',
-                                            style: TextStyle(
-                                              color: primaryGreen,
-                                              fontSize: 14,
-                                              fontFamily: 'Inter',
-                                              fontWeight: FontWeight.w600,
+                                  child: Semantics(
+                                    button: true,
+                                    label: 'Ingat passwordmu? Masuk',
+                                    child: Material(
+                                      type: MaterialType.transparency,
+                                      child: InkWell(
+                                        onTap: _goBackToLogin,
+                                        borderRadius: BorderRadius.circular(10),
+                                        splashColor:
+                                            primaryGreen.withValues(alpha: 0.14),
+                                        highlightColor:
+                                            primaryGreen.withValues(alpha: 0.06),
+                                        child: ConstrainedBox(
+                                          constraints: const BoxConstraints(
+                                            minHeight: 48,
+                                          ),
+                                          child: const Padding(
+                                            padding: EdgeInsets.symmetric(
+                                              horizontal: 12,
+                                            ),
+                                            child: Center(
+                                              widthFactor: 1,
+                                              child: Text.rich(
+                                                TextSpan(
+                                                  children: [
+                                                    TextSpan(
+                                                      text: 'Ingat passwordmu? ',
+                                                      style: TextStyle(
+                                                        color: primaryGreen,
+                                                        fontSize: 14,
+                                                        fontFamily: 'Inter',
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                      ),
+                                                    ),
+                                                    TextSpan(
+                                                      text: 'Masuk',
+                                                      style: TextStyle(
+                                                        color: darkGreen,
+                                                        fontSize: 14,
+                                                        fontFamily: 'Inter',
+                                                        fontWeight:
+                                                            FontWeight.w800,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                                textAlign: TextAlign.center,
+                                              ),
                                             ),
                                           ),
-                                          TextSpan(
-                                            text: 'Masuk',
-                                            style: TextStyle(
-                                              color: darkGreen,
-                                              fontSize: 14,
-                                              fontFamily: 'Inter',
-                                              fontWeight: FontWeight.w800,
-                                            ),
-                                          ),
-                                        ],
+                                        ),
                                       ),
-                                      textAlign: TextAlign.center,
                                     ),
                                   ),
                                 ),

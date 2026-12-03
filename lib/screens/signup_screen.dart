@@ -270,34 +270,53 @@ class _SignUpScreenState extends State<SignUpScreen> {
         ),
         const SizedBox(height: 24),
         Center(
-          child: GestureDetector(
-            onTap: () {
-              context.go(AppRoutes.login);
-            },
-            child: const Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(
-                    text: 'Sudah punya akun? ',
-                    style: TextStyle(
-                      color: primaryGreen,
-                      fontSize: 14,
-                      fontFamily: 'Inter',
-                      fontWeight: FontWeight.w600,
+          child: Semantics(
+            button: true,
+            label: 'Sudah punya akun? Masuk',
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                onTap: () {
+                  context.go(AppRoutes.login);
+                },
+                borderRadius: BorderRadius.circular(10),
+                splashColor: primaryGreen.withValues(alpha: 0.14),
+                highlightColor: primaryGreen.withValues(alpha: 0.06),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 12),
+                    child: Center(
+                      widthFactor: 1,
+                      child: Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text: 'Sudah punya akun? ',
+                              style: TextStyle(
+                                color: primaryGreen,
+                                fontSize: 14,
+                                fontFamily: 'Inter',
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            TextSpan(
+                              text: 'Masuk',
+                              style: TextStyle(
+                                color: darkGreen,
+                                fontSize: 14,
+                                fontFamily: 'Inter',
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
                     ),
                   ),
-                  TextSpan(
-                    text: 'Masuk',
-                    style: TextStyle(
-                      color: darkGreen,
-                      fontSize: 14,
-                      fontFamily: 'Inter',
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ],
+                ),
               ),
-              textAlign: TextAlign.center,
             ),
           ),
         ),

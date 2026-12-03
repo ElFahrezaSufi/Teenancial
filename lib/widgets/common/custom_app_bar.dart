@@ -40,6 +40,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
                 child: Padding(
                   padding: const EdgeInsets.only(left: 8.0),
                   child: IconButton(
+                    tooltip: 'Kembali',
                     icon: Icon(
                       backIcon,
                       color: primaryGreen,

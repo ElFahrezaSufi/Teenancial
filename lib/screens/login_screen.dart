@@ -328,32 +328,51 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         const SizedBox(height: 32),
         Center(
-          child: GestureDetector(
-            onTap: () => context.go(AppRoutes.signup),
-            child: const Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(
-                    text: 'Belum punya akun? ',
-                    style: TextStyle(
-                      color: primaryGreen,
-                      fontSize: 14,
-                      fontFamily: 'Inter',
-                      fontWeight: FontWeight.w600,
+          child: Semantics(
+            button: true,
+            label: 'Belum punya akun? Daftar',
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                onTap: () => context.go(AppRoutes.signup),
+                borderRadius: BorderRadius.circular(10),
+                splashColor: primaryGreen.withValues(alpha: 0.14),
+                highlightColor: primaryGreen.withValues(alpha: 0.06),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 12),
+                    child: Center(
+                      widthFactor: 1,
+                      child: Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text: 'Belum punya akun? ',
+                              style: TextStyle(
+                                color: primaryGreen,
+                                fontSize: 14,
+                                fontFamily: 'Inter',
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            TextSpan(
+                              text: 'Daftar',
+                              style: TextStyle(
+                                color: darkGreen,
+                                fontSize: 14,
+                                fontFamily: 'Inter',
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
                     ),
                   ),
-                  TextSpan(
-                    text: 'Daftar',
-                    style: TextStyle(
-                      color: darkGreen,
-                      fontSize: 14,
-                      fontFamily: 'Inter',
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ],
+                ),
               ),
-              textAlign: TextAlign.center,
             ),
           ),
         ),
@@ -373,8 +392,10 @@ class _GoogleLoginButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
+    return Semantics(
+      button: true,
+      enabled: onTap != null,
+      label: 'Masuk dengan Google',
       child: Opacity(
         opacity: onTap == null && !isLoading ? 0.6 : 1.0,
         child: SizedBox(
@@ -383,46 +404,55 @@ class _GoogleLoginButton extends StatelessWidget {
             borderRadius: 12,
             padding: EdgeInsets.zero,
             backgroundColor: inputBg,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: isLoading
-                  ? const [
-                      SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          color: primaryGreen,
-                          strokeWidth: 2.4,
-                        ),
-                      ),
-                      SizedBox(width: 12),
-                      Text(
-                        'Memproses Google...',
-                        style: TextStyle(
-                          color: primaryGreen,
-                          fontSize: 15,
-                          fontFamily: 'Inter',
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ]
-                  : [
-                      SvgPicture.asset(
-                        'assets/images/google_icon.svg',
-                        height: 24,
-                        width: 24,
-                      ),
-                      const SizedBox(width: 12),
-                      const Text(
-                        'Google',
-                        style: TextStyle(
-                          color: primaryGreen,
-                          fontSize: 16,
-                          fontFamily: 'Inter',
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                onTap: onTap,
+                borderRadius: BorderRadius.circular(10),
+                splashColor: primaryGreen.withValues(alpha: 0.14),
+                highlightColor: primaryGreen.withValues(alpha: 0.06),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: isLoading
+                      ? const [
+                          SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              color: primaryGreen,
+                              strokeWidth: 2.4,
+                            ),
+                          ),
+                          SizedBox(width: 12),
+                          Text(
+                            'Memproses Google...',
+                            style: TextStyle(
+                              color: primaryGreen,
+                              fontSize: 15,
+                              fontFamily: 'Inter',
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ]
+                      : [
+                          SvgPicture.asset(
+                            'assets/images/google_icon.svg',
+                            height: 24,
+                            width: 24,
+                          ),
+                          const SizedBox(width: 12),
+                          const Text(
+                            'Google',
+                            style: TextStyle(
+                              color: primaryGreen,
+                              fontSize: 16,
+                              fontFamily: 'Inter',
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                ),
+              ),
             ),
           ),
         ),

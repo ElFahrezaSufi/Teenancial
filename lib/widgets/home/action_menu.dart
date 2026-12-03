@@ -25,58 +25,67 @@ class ActionMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     final bool isPng = assetPath.toLowerCase().endsWith('.png');
 
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: circleSize,
-            height: circleSize,
-            decoration: const BoxDecoration(
-              color: primaryGreen,
-              shape: BoxShape.circle,
-            ),
-            child: Center(
-              child: Padding(
-                padding: iconPadding,
-                child: isPng
-                    ? Image.asset(
-                        assetPath,
-                        width: iconSize,
-                        height: iconSize,
-                        color: iconLightGreen,
-                        errorBuilder: (context, error, stackTrace) =>
-                            const Icon(Icons.broken_image,
-                                color: iconLightGreen),
-                      )
-                    : SvgPicture.asset(
-                        assetPath,
-                        width: iconSize,
-                        height: iconSize,
-                        colorFilter: const ColorFilter.mode(
-                            iconLightGreen, BlendMode.srcIn),
-                        placeholderBuilder: (context) => const SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: CircularProgressIndicator(
-                              color: iconLightGreen, strokeWidth: 2),
-                        ),
-                      ),
+    return Semantics(
+      button: true,
+      label: label,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          splashColor: primaryGreen.withValues(alpha: 0.16),
+          highlightColor: primaryGreen.withValues(alpha: 0.08),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: circleSize,
+                height: circleSize,
+                decoration: const BoxDecoration(
+                  color: primaryGreen,
+                  shape: BoxShape.circle,
+                ),
+                child: Center(
+                  child: Padding(
+                    padding: iconPadding,
+                    child: isPng
+                        ? Image.asset(
+                            assetPath,
+                            width: iconSize,
+                            height: iconSize,
+                            color: iconLightGreen,
+                            errorBuilder: (context, error, stackTrace) =>
+                                const Icon(Icons.broken_image,
+                                    color: iconLightGreen),
+                          )
+                        : SvgPicture.asset(
+                            assetPath,
+                            width: iconSize,
+                            height: iconSize,
+                            colorFilter: const ColorFilter.mode(
+                                iconLightGreen, BlendMode.srcIn),
+                            placeholderBuilder: (context) => const SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: CircularProgressIndicator(
+                                  color: iconLightGreen, strokeWidth: 2),
+                            ),
+                          ),
+                  ),
+                ),
               ),
-            ),
+              const SizedBox(height: 8),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: AppTextStyles.captionGreen,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 8),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              label,
-              maxLines: 1,
-              style: AppTextStyles.captionGreen,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
