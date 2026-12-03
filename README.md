@@ -30,7 +30,7 @@ Teenancial adalah aplikasi manajemen keuangan Android berbasis Flutter dan Fireb
 Untuk menjalankan atau mem-build proyek ini, pastikan lingkungan pengembangan memenuhi spesifikasi berikut:
 
 - **Flutter SDK:** `3.50.0` (channel `stable`, Dart SDK `>= 3.14.0`). Jalankan `flutter upgrade` bila versi lokal masih di bawah `3.50.0`.
-- **Java / JDK:** JDK `17` (untuk Gradle `9.5.0`, AGP `9.3.1`, Kotlin `2.4.20`).
+- **Java / JDK:** JDK `21` (diperlukan oleh Gradle `9.5.0` & AGP `9.3.1`, dengan bytecode target Java `17` dan Kotlin `2.4.20`).
 - **Android SDK:** Compile SDK `37`, Min SDK `24` (Android 7.0+), dengan *Core Library Desugaring* aktif.
 - **Layanan Cloud (Free Tier):**
   - **Firebase Authentication** (Email/Password & Google Sign-In) dan **Cloud Firestore** (konfigurasi klien publik di `lib/firebase_options.dart` dan `android/app/google-services.json`, aturan keamanan di `firestore.rules`).
