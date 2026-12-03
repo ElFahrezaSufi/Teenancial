@@ -24,11 +24,9 @@ class ErrorMapper {
     if (error is FirebaseAuthException) {
       switch (error.code) {
         case 'user-not-found':
-          return 'Email tidak ditemukan. Silakan periksa kembali email Anda.';
         case 'wrong-password':
-          return 'Password yang dimasukkan salah.';
         case 'invalid-credential':
-          return 'Email belum terdaftar atau password salah.';
+          return 'Email atau password salah. Silakan periksa kembali.';
         case 'invalid-email':
           return 'Format email tidak valid.';
         case 'email-already-in-use':

@@ -57,3 +57,8 @@ firebase_content/node_modules/
 dart_defines.json
 .env
 .env.*
+
+# Android release signing secrets
+android/key.properties
+*.jks
+*.keystore

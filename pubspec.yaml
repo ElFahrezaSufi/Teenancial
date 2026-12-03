@@ -38,6 +38,7 @@ dependencies:
   material_ui: any
   cupertino_ui: any
   connectivity_plus: ^7.3.2
+  firebase_crashlytics: ^6.1.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

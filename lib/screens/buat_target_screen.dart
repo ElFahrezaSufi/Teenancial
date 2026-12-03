@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../models/target_model.dart';
 import '../providers/target_provider.dart';
+import '../services/cloudinary_service.dart';
 import '../theme/app_colors.dart';
 import '../utils/currency_formatter.dart';
 import '../utils/date_helper.dart';
@@ -60,12 +61,29 @@ class _BuatTargetScreenState extends State<BuatTargetScreen> {
     if (_isSaving) return;
     final ImagePicker picker = ImagePicker();
     try {
-      final XFile? image = await picker.pickImage(source: ImageSource.gallery);
+      final XFile? image = await picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: CloudinaryService.pickerMaxDimension,
+        maxHeight: CloudinaryService.pickerMaxDimension,
+        imageQuality: CloudinaryService.pickerImageQuality,
+      );
       if (!mounted) return;
       if (image != null) {
+        final pickedFile = File(image.path);
+        await CloudinaryService.validateImageFile(pickedFile);
+        if (!mounted) return;
         setState(() {
-          _selectedImage = File(image.path);
+          _selectedImage = pickedFile;
         });
+      }
+    } on CloudinaryValidationException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e.message),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
       }
     } catch (e) {
       debugPrint('Gagal mengambil gambar: $e');

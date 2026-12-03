@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
+import '../config/app_constants.dart';
 import '../config/app_routes.dart';
 import '../data/feen_catalog.dart';
 import '../models/user_model.dart';
@@ -12,6 +13,7 @@ import '../providers/contact_provider.dart';
 import '../providers/mission_provider.dart';
 import '../providers/user_provider.dart';
 import '../routes/app_router.dart';
+import '../services/cloudinary_service.dart';
 import '../services/local_storage_service.dart';
 import '../services/notification_service.dart';
 import '../theme/app_colors.dart';
@@ -255,13 +257,30 @@ class _ProfileScreenState extends State<ProfileScreen>
   Future<void> _changeProfilePicture() async {
     final ImagePicker picker = ImagePicker();
     try {
-      final XFile? image = await picker.pickImage(source: ImageSource.gallery);
+      final XFile? image = await picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: CloudinaryService.pickerMaxDimension,
+        maxHeight: CloudinaryService.pickerMaxDimension,
+        imageQuality: CloudinaryService.pickerImageQuality,
+      );
       if (!mounted) return;
       if (image != null) {
+        final pickedFile = File(image.path);
+        await CloudinaryService.validateImageFile(pickedFile);
+        if (!mounted) return;
         setState(() {
-          _pendingImageFile = File(image.path);
+          _pendingImageFile = pickedFile;
           _removeExistingImage = false;
         });
+      }
+    } on CloudinaryValidationException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e.message),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
       }
     } catch (e) {
       debugPrint('Gagal mengambil gambar: $e');
@@ -646,6 +665,8 @@ class _ProfileScreenState extends State<ProfileScreen>
       builder: (ctx) => AlertDialog(
         backgroundColor: appBarBg,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        insetPadding: appDialogInsetPadding,
+        contentPadding: appDialogContentPadding,
         title: const Text(
           'Tentang Aplikasi',
           style: TextStyle(
@@ -655,13 +676,132 @@ class _ProfileScreenState extends State<ProfileScreen>
             fontSize: 18,
           ),
         ),
-        content: Text(
-          'Aplikasi pencatat keuangan harian, target menabung, dan edukasi literasi finansial bersama maskot Feen.\n\nVersi 1.0.0',
+        content: AppDialogContent(
+          child: Text(
+            'Teenancial adalah aplikasi pencatat keuangan harian, target menabung, edukasi literasi finansial, dan asisten AI Tanya Feen.\n\nVersi ${AppConstants.appVersion}',
+            style: TextStyle(
+              color: primaryGreen.withValues(alpha: 0.85),
+              fontFamily: 'Inter',
+              fontSize: 13,
+              height: 1.5,
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              _showPrivacyPolicyDialog();
+            },
+            child: const Text(
+              'Kebijakan Privasi',
+              style: TextStyle(
+                color: primaryGreen,
+                fontFamily: 'Inter',
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: primaryGreen,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(100),
+              ),
+            ),
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Tutup'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showPrivacyPolicyDialog() {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: appBarBg,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        insetPadding: appDialogInsetPadding,
+        contentPadding: appDialogContentPadding,
+        title: const Text(
+          'Kebijakan Privasi',
           style: TextStyle(
-            color: primaryGreen.withValues(alpha: 0.85),
+            color: primaryGreen,
             fontFamily: 'Inter',
-            fontSize: 13,
-            height: 1.5,
+            fontWeight: FontWeight.w800,
+            fontSize: 18,
+          ),
+        ),
+        content: AppDialogContent(
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  '1. Data yang Disimpan',
+                  style: TextStyle(
+                    color: primaryGreen,
+                    fontFamily: 'Inter',
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Teenancial menyimpan nama, email, foto profil opsional, status pendidikan/pekerjaan opsional, serta catatan keuangan pribadimu (dompet, transaksi, pinjaman, target, kontak, kategori, jadwal berulang, progres belajar, misi/XP, dan riwayat chat Tanya Feen) secara privat di Cloud Firestore milik akunmu.',
+                  style: TextStyle(
+                    color: primaryGreen.withValues(alpha: 0.85),
+                    fontFamily: 'Inter',
+                    fontSize: 12.5,
+                    height: 1.5,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  '2. Penggunaan Layanan Pihak Ketiga',
+                  style: TextStyle(
+                    color: primaryGreen,
+                    fontFamily: 'Inter',
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Foto profil dan gambar target diunggah melalui Cloudinary dalam ukuran terkompresi. Fitur Tanya Feen memproses pertanyaan lewat Google Gemini API hanya menggunakan ringkasan konteks keuangan tanpa mengirim email atau UID akun. Laporan crash teknis anonim pada versi rilis digunakan melalui Firebase Crashlytics untuk perbaikan bug.',
+                  style: TextStyle(
+                    color: primaryGreen.withValues(alpha: 0.85),
+                    fontFamily: 'Inter',
+                    fontSize: 12.5,
+                    height: 1.5,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  '3. Kendali & Hapus Akun Permanen',
+                  style: TextStyle(
+                    color: primaryGreen,
+                    fontFamily: 'Inter',
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Kamu memiliki kendali penuh atas datamu dan dapat menghapus akun beserta seluruh data Firestore terkait secara permanen kapan saja melalui menu Hapus Akun di halaman Akun.',
+                  style: TextStyle(
+                    color: primaryGreen.withValues(alpha: 0.85),
+                    fontFamily: 'Inter',
+                    fontSize: 12.5,
+                    height: 1.5,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
         actions: [
@@ -674,7 +814,7 @@ class _ProfileScreenState extends State<ProfileScreen>
               ),
             ),
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Tutup'),
+            child: const Text('Mengerti'),
           ),
         ],
       ),

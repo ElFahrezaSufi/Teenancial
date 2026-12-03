@@ -9,6 +9,7 @@ import 'package:timezone/timezone.dart' as tz;
 import '../models/recurring_model.dart';
 import '../models/transaction_model.dart';
 import '../repositories/recurring_repository.dart';
+import '../utils/app_logger.dart';
 import '../utils/currency_formatter.dart';
 import '../utils/date_helper.dart';
 import '../utils/loan_helper.dart';
@@ -80,8 +81,13 @@ class NotificationService {
           );
         }
       } catch (_) {}
-    } catch (e) {
-      debugPrint('Gagal menginisialisasi NotificationService: $e');
+    } catch (e, stack) {
+      AppLogger.warning(
+        'NotificationService',
+        'Gagal menginisialisasi NotificationService',
+        error: e,
+        stackTrace: stack,
+      );
     }
   }
 

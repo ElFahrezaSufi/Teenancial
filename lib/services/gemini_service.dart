@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../config/gemini_config.dart';
 import '../models/feen_chat_model.dart';
+import '../utils/app_logger.dart';
 
 /// Layanan REST client untuk Gemini Developer API (`generateContent`).
 ///
@@ -233,9 +233,7 @@ class GeminiService {
   }
 
   void _log(String message) {
-    if (kDebugMode) {
-      debugPrint('[GeminiService] $message');
-    }
+    AppLogger.info('GeminiService', message);
   }
 
   String _extractReplyText(String body) {

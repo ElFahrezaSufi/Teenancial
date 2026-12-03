@@ -3,6 +3,8 @@ import 'dart:ui';
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
@@ -28,6 +30,7 @@ import 'services/connectivity_service.dart';
 import 'services/local_storage_service.dart';
 import 'services/notification_service.dart';
 import 'theme/app_colors.dart';
+import 'utils/app_logger.dart';
 import 'utils/error_mapper.dart';
 import 'widgets/common/app_fallback_views.dart';
 import 'widgets/common/offline_banner.dart';
@@ -37,6 +40,7 @@ bool _dateFormattingReady = false;
 bool _localStorageReady = false;
 bool _notificationReady = false;
 bool _connectivityReady = false;
+bool _crashlyticsReady = false;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -45,10 +49,22 @@ Future<void> main() async {
   // agar aplikasi tidak menampilkan layar abu-abu/merah mentah.
   FlutterError.onError = (FlutterErrorDetails details) {
     FlutterError.presentError(details);
-    debugPrint('FlutterError: ${details.exceptionAsString()}');
+    AppLogger.error(
+      'FlutterError',
+      details.exceptionAsString(),
+      error: details.exception,
+      stackTrace: details.stack,
+      reportToSink: false,
+    );
   };
   PlatformDispatcher.instance.onError = (Object error, StackTrace stack) {
-    debugPrint('Uncaught platform error: $error\n$stack');
+    AppLogger.error(
+      'PlatformDispatcher',
+      'Uncaught platform error',
+      error: error,
+      stackTrace: stack,
+      reportToSink: false,
+    );
     return true;
   };
   ErrorWidget.builder = (FlutterErrorDetails details) =>
@@ -57,6 +73,58 @@ Future<void> main() async {
   await _applyPreferredOrientationsForCurrentView();
 
   await _bootstrapAndRunApp();
+}
+
+Future<void> _configureCrashlytics() async {
+  if (_crashlyticsReady || kIsWeb || Firebase.apps.isEmpty) return;
+  try {
+    final crashlytics = FirebaseCrashlytics.instance;
+    await crashlytics.setCrashlyticsCollectionEnabled(!kDebugMode);
+
+    FlutterError.onError = (FlutterErrorDetails details) {
+      FlutterError.presentError(details);
+      AppLogger.error(
+        'FlutterError',
+        details.exceptionAsString(),
+        error: details.exception,
+        stackTrace: details.stack,
+        reportToSink: false,
+      );
+      unawaited(crashlytics.recordFlutterFatalError(details));
+    };
+
+    PlatformDispatcher.instance.onError = (Object error, StackTrace stack) {
+      AppLogger.error(
+        'PlatformDispatcher',
+        'Uncaught platform error',
+        error: error,
+        stackTrace: stack,
+        reportToSink: false,
+      );
+      unawaited(crashlytics.recordError(error, stack, fatal: true));
+      return true;
+    };
+
+    AppLogger.onErrorSink = (tag, message, error, stackTrace) {
+      unawaited(
+        crashlytics.recordError(
+          error ?? Exception('[$tag] $message'),
+          stackTrace,
+          reason: '[$tag] $message',
+          fatal: false,
+        ),
+      );
+    };
+
+    _crashlyticsReady = true;
+  } catch (e, stack) {
+    AppLogger.warning(
+      'Crashlytics',
+      'Inisialisasi Crashlytics dilewati',
+      error: e,
+      stackTrace: stack,
+    );
+  }
 }
 
 bool? _lastIsTabletOrientation;
@@ -104,8 +172,13 @@ Future<void> _bootstrapAndRunApp() async {
     if (!_notificationReady) {
       try {
         await NotificationService.instance.init();
-      } catch (e) {
-        debugPrint('Inisialisasi notifikasi dilewati: $e');
+      } catch (e, stack) {
+        AppLogger.warning(
+          'Bootstrap',
+          'Inisialisasi notifikasi dilewati',
+          error: e,
+          stackTrace: stack,
+        );
       }
       _notificationReady = true;
     }
@@ -118,10 +191,16 @@ Future<void> _bootstrapAndRunApp() async {
         options: DefaultFirebaseOptions.currentPlatform,
       );
     }
+    await _configureCrashlytics();
 
     runApp(_buildRootApp());
   } catch (e, stack) {
-    debugPrint('Gagal memulai aplikasi: $e\n$stack');
+    AppLogger.error(
+      'Bootstrap',
+      'Gagal memulai aplikasi',
+      error: e,
+      stackTrace: stack,
+    );
     runApp(
       StartupErrorApp(
         errorMessage: ErrorMapper.message(

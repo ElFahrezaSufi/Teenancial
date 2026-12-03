@@ -1,6 +1,12 @@
 class AppConstants {
   AppConstants._();
 
+  // App Version (disuntikkan otomatis oleh CI/CD dari tag rilis via --dart-define)
+  static const String appVersion = String.fromEnvironment(
+    'APP_VERSION',
+    defaultValue: '1.0.0',
+  );
+
   // Cloudinary Configuration
   static const String cloudinaryCloudName = 'vsgjbngi';
   static const String cloudinaryUploadPreset = 'Teenancial';
