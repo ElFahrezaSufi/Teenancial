@@ -12,6 +12,7 @@ import '../providers/contact_provider.dart';
 import '../providers/mission_provider.dart';
 import '../providers/user_provider.dart';
 import '../routes/app_router.dart';
+import '../services/cloudinary_service.dart';
 import '../services/local_storage_service.dart';
 import '../services/notification_service.dart';
 import '../theme/app_colors.dart';
@@ -255,13 +256,30 @@ class _ProfileScreenState extends State<ProfileScreen>
   Future<void> _changeProfilePicture() async {
     final ImagePicker picker = ImagePicker();
     try {
-      final XFile? image = await picker.pickImage(source: ImageSource.gallery);
+      final XFile? image = await picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: CloudinaryService.pickerMaxDimension,
+        maxHeight: CloudinaryService.pickerMaxDimension,
+        imageQuality: CloudinaryService.pickerImageQuality,
+      );
       if (!mounted) return;
       if (image != null) {
+        final pickedFile = File(image.path);
+        await CloudinaryService.validateImageFile(pickedFile);
+        if (!mounted) return;
         setState(() {
-          _pendingImageFile = File(image.path);
+          _pendingImageFile = pickedFile;
           _removeExistingImage = false;
         });
+      }
+    } on CloudinaryValidationException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e.message),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
       }
     } catch (e) {
       debugPrint('Gagal mengambil gambar: $e');
