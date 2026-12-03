@@ -18,6 +18,7 @@ import '../theme/app_colors.dart';
 import '../utils/error_mapper.dart';
 import '../widgets/common/custom_app_bar.dart';
 import '../widgets/common/custom_card.dart';
+import '../widgets/common/dialog_layout.dart';
 import '../widgets/common/user_avatar_with_frame.dart';
 import '../widgets/feen/feen_avatar.dart';
 
@@ -43,6 +44,7 @@ class _ProfileScreenState extends State<ProfileScreen>
 
   late final TextEditingController _fullNameController;
   late final TextEditingController _emailController;
+  String? _selectedOccupation;
 
   @override
   void initState() {
@@ -148,6 +150,7 @@ class _ProfileScreenState extends State<ProfileScreen>
         _syncedUid = null;
         _setControllerTextIfChanged(_fullNameController, 'Memuat...');
         _setControllerTextIfChanged(_emailController, 'Memuat...');
+        _selectedOccupation = null;
       }
       return;
     }
@@ -156,6 +159,11 @@ class _ProfileScreenState extends State<ProfileScreen>
     final nextName = profile.name.isNotEmpty ? profile.name : 'Pengguna';
     _setControllerTextIfChanged(_fullNameController, nextName);
     _setControllerTextIfChanged(_emailController, profile.email);
+    final rawOccupation = profile.occupationStatus?.trim();
+    _selectedOccupation = (rawOccupation != null &&
+            UserModel.occupationOptions.contains(rawOccupation))
+        ? rawOccupation
+        : null;
   }
 
   void _startEditing() {
@@ -175,6 +183,11 @@ class _ProfileScreenState extends State<ProfileScreen>
       if (profile != null) {
         _setControllerTextIfChanged(_fullNameController, profile.name);
         _setControllerTextIfChanged(_emailController, profile.email);
+        final rawOccupation = profile.occupationStatus?.trim();
+        _selectedOccupation = (rawOccupation != null &&
+                UserModel.occupationOptions.contains(rawOccupation))
+            ? rawOccupation
+            : null;
       } else if (_fullNameController.text == 'Memuat...') {
         _setControllerTextIfChanged(_fullNameController, '');
       }
@@ -206,6 +219,8 @@ class _ProfileScreenState extends State<ProfileScreen>
             name: trimmedName,
             newImageFile: _pendingImageFile,
             removeImage: _removeExistingImage && _pendingImageFile == null,
+            occupationStatus: _selectedOccupation,
+            updateOccupationStatus: true,
           );
 
       if (!mounted) return;
@@ -370,6 +385,8 @@ class _ProfileScreenState extends State<ProfileScreen>
           backgroundColor: appBarBg,
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          insetPadding: appDialogInsetPadding,
+          contentPadding: appDialogContentPadding,
           title: const Text(
             'Verifikasi Password',
             style: TextStyle(
@@ -379,56 +396,61 @@ class _ProfileScreenState extends State<ProfileScreen>
               fontSize: 18,
             ),
           ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Demi keamanan, masukkan password akunmu untuk mengonfirmasi penghapusan permanen.',
-                style: TextStyle(
-                  color: primaryGreen.withValues(alpha: 0.85),
-                  fontFamily: 'Inter',
-                  fontSize: 13,
-                  height: 1.4,
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                obscureText: obscure,
-                autofocus: true,
-                onChanged: (val) {
-                  typedPassword = val;
-                  if (errorText != null && val.trim().isNotEmpty) {
-                    setDialogState(() => errorText = null);
-                  }
-                },
-                style: const TextStyle(
-                  color: primaryGreen,
-                  fontFamily: 'Inter',
-                  fontWeight: FontWeight.w600,
-                ),
-                decoration: InputDecoration(
-                  hintText: 'Masukkan password akunmu',
-                  errorText: errorText,
-                  filled: true,
-                  fillColor: Colors.white,
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(color: primaryGreen),
+          content: AppDialogContent(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Demi keamanan, masukkan password akunmu untuk mengonfirmasi penghapusan permanen.',
+                  style: TextStyle(
+                    color: primaryGreen.withValues(alpha: 0.85),
+                    fontFamily: 'Inter',
+                    fontSize: 13,
+                    height: 1.4,
                   ),
-                  suffixIcon: IconButton(
-                    icon: Icon(
-                      obscure ? Icons.visibility_off : Icons.visibility,
-                      color: primaryGreen,
-                      size: 18,
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  obscureText: obscure,
+                  autofocus: true,
+                  onChanged: (val) {
+                    typedPassword = val;
+                    if (errorText != null && val.trim().isNotEmpty) {
+                      setDialogState(() => errorText = null);
+                    }
+                  },
+                  style: const TextStyle(
+                    color: primaryGreen,
+                    fontFamily: 'Inter',
+                    fontWeight: FontWeight.w600,
+                  ),
+                  decoration: InputDecoration(
+                    hintText: 'Masukkan password akunmu',
+                    errorText: errorText,
+                    errorMaxLines: 3,
+                    filled: true,
+                    fillColor: scaffoldBg,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
                     ),
-                    onPressed: () => setDialogState(() => obscure = !obscure),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(color: primaryGreen),
+                    ),
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        obscure ? Icons.visibility_off : Icons.visibility,
+                        color: primaryGreen,
+                        size: 18,
+                      ),
+                      onPressed: () => setDialogState(() => obscure = !obscure),
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           actions: [
             TextButton(
@@ -1264,6 +1286,7 @@ class _ProfileScreenState extends State<ProfileScreen>
           controller: _fullNameController,
           isEditing: true,
         ),
+        _buildOccupationDropdown(),
         _EditableProfileField(
           label: 'Email',
           controller: _emailController,
@@ -1271,6 +1294,78 @@ class _ProfileScreenState extends State<ProfileScreen>
           keyboardType: TextInputType.emailAddress,
         ),
       ],
+    );
+  }
+
+  Widget _buildOccupationDropdown() {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Status Pendidikan / Pekerjaan (Opsional)',
+            style: TextStyle(
+              color: primaryGreen,
+              fontSize: 14,
+              fontFamily: 'Inter',
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Membantu Tanya Feen memberi contoh dan saran keuangan yang sesuai dengan aktivitasmu.',
+            style: TextStyle(
+              color: primaryGreen.withValues(alpha: 0.7),
+              fontSize: 11,
+              fontFamily: 'Inter',
+              fontWeight: FontWeight.w500,
+              height: 1.35,
+            ),
+          ),
+          const SizedBox(height: 8),
+          CustomCard(
+            padding: EdgeInsets.zero,
+            backgroundColor: inputBg,
+            child: DropdownButtonFormField<String?>(
+              key: ValueKey<String?>(_selectedOccupation),
+              initialValue: _selectedOccupation,
+              isExpanded: true,
+              items: [
+                const DropdownMenuItem<String?>(
+                  value: null,
+                  child: Text('Belum diisi'),
+                ),
+                ...UserModel.occupationOptions.map(
+                  (option) => DropdownMenuItem<String?>(
+                    value: option,
+                    child: Text(option),
+                  ),
+                ),
+              ],
+              onChanged: (value) {
+                setState(() => _selectedOccupation = value);
+              },
+              style: const TextStyle(
+                color: primaryGreen,
+                fontSize: 14,
+                fontFamily: 'Inter',
+                fontWeight: FontWeight.w600,
+              ),
+              decoration: const InputDecoration(
+                border: InputBorder.none,
+                contentPadding:
+                    EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              ),
+              icon: const Icon(
+                Icons.arrow_drop_down,
+                color: primaryGreen,
+              ),
+              dropdownColor: appBarBg,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -1411,7 +1506,7 @@ class _EditableProfileField extends StatelessWidget {
           const SizedBox(height: 8),
           CustomCard(
             padding: EdgeInsets.zero,
-            backgroundColor: isEditing ? Colors.white : inputBg,
+            backgroundColor: isEditing ? inputBg : scaffoldBg,
             child: TextFormField(
               controller: controller,
               enabled: isEditing,

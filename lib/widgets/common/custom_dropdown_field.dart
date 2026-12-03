@@ -72,6 +72,8 @@ class CustomDropdownField extends StatelessWidget {
                   child: DropdownButtonFormField<String>(
                     key: ValueKey(currentValue),
                     initialValue: currentValue,
+                    isExpanded: true,
+                    dropdownColor: appBarBg,
                     onChanged: (newValue) {
                       state.didChange(newValue);
                       if (onChanged != null) {
@@ -107,7 +109,11 @@ class CustomDropdownField extends StatelessWidget {
                       return DropdownMenuItem<String>(
                         value: item,
                         child: leading == null
-                            ? Text(item)
+                            ? Text(
+                                item,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              )
                             : Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [

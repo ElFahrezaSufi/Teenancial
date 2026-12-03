@@ -44,46 +44,42 @@ class BelajarCard extends StatelessWidget {
             width: 50,
             height: 50,
             decoration: BoxDecoration(
-              color: lightGreen,
-              borderRadius: BorderRadius.circular(12),
+              color: inputBg,
+              shape: BoxShape.circle,
+              border: Border.all(color: primaryGreen, width: 1.5),
             ),
-            child: const Icon(Icons.menu_book, color: primaryGreen),
+            child: const Icon(
+              Icons.menu_book_outlined,
+              color: Color(0xFF4F989E),
+              size: 25,
+            ),
           ),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        judulModul,
-                        style: const TextStyle(
-                          color: primaryGreen,
-                          fontSize: 14,
-                          fontFamily: 'Inter',
-                          fontWeight: FontWeight.w800,
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    if (labelTingkat.isNotEmpty) ...[
-                      const SizedBox(width: 8),
-                      Text(
-                        labelTingkat,
-                        style: const TextStyle(
-                          color: primaryGreen,
-                          fontSize: 11,
-                          fontFamily: 'Inter',
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ],
+                Text(
+                  judulModul,
+                  style: const TextStyle(
+                    color: primaryGreen,
+                    fontSize: 14,
+                    fontFamily: 'Inter',
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
+                if (labelTingkat.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    labelTingkat,
+                    style: TextStyle(
+                      color: primaryGreen.withValues(alpha: 0.72),
+                      fontSize: 11,
+                      fontFamily: 'Inter',
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 12),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(10),

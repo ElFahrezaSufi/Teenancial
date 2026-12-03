@@ -8,11 +8,14 @@ import 'package:teenancial/providers/user_provider.dart';
 import 'package:teenancial/repositories/user_repository.dart';
 import 'package:teenancial/screens/feen_wardrobe_screen.dart';
 import 'package:teenancial/screens/get_started.dart';
+import 'package:teenancial/screens/kategori_screen.dart';
 import 'package:teenancial/screens/signup_screen.dart';
 import 'package:teenancial/utils/currency_formatter.dart';
 import 'package:teenancial/utils/xp_helper.dart';
 import 'package:teenancial/widgets/common/custom_bottom_navbar.dart';
+import 'package:teenancial/widgets/common/custom_filter_chip.dart';
 import 'package:teenancial/widgets/common/responsive_app_shell.dart';
+import 'package:teenancial/widgets/common/teenancial_date_range_picker.dart';
 import 'package:teenancial/widgets/home/action_menu.dart';
 import 'package:teenancial/widgets/home/section_header.dart';
 import 'package:teenancial/widgets/home/target_menabung_home.dart';
@@ -185,6 +188,11 @@ void main() {
         expect(find.text('Dompet'), findsOneWidget);
         expect(find.text('Riwayat'), findsOneWidget);
         expect(find.text('Akun'), findsOneWidget);
+
+        // Pastikan bottom navbar menempel penuh di tepi bawah layar (docked)
+        final navRect = tester.getRect(find.byType(CustomBottomNavBar));
+        expect(navRect.bottom, closeTo(640, 0.5));
+        expect(navRect.width, closeTo(320, 0.5));
 
         await tester.tap(find.text('Riwayat'));
         expect(tappedIndex, 2);
@@ -390,6 +398,98 @@ void main() {
         expect(find.text('Konfirmasi Password'), findsOneWidget);
         expect(find.text('Umur'), findsNothing);
         expect(find.text('Jenis Kelamin'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'KategoriScreen merender 5 chip filter dalam Wrap tanpa terpotong dengan Pemasukan di kiri atas',
+      (WidgetTester tester) async {
+        _setViewport(tester, const Size(360, 740));
+
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: KategoriScreen(),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(find.byType(Wrap), findsOneWidget);
+        final chipLabels = tester
+            .widgetList<CustomFilterChip>(find.byType(CustomFilterChip))
+            .map((chip) => chip.label)
+            .toList();
+        expect(
+          chipLabels,
+          ['Pemasukan', 'Pengeluaran', 'Hutang', 'Piutang', 'Transfer'],
+        );
+      },
+    );
+
+    testWidgets(
+      'TeenancialDateRangePicker menempatkan bulan terakhir di bawah, bulan sebelumnya di atas, memilih rentang, dan bebas overflow di 320x640 font 1.25x',
+      (WidgetTester tester) async {
+        _setViewport(tester, const Size(320, 640));
+
+        DateTimeRange? pickedResult;
+        final today = DateTime(2026, 11, 28);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                textScaler: const TextScaler.linear(1.25),
+              ),
+              child: child!,
+            ),
+            home: Builder(
+              builder: (ctx) => Scaffold(
+                body: Center(
+                  child: ElevatedButton(
+                    onPressed: () async {
+                      pickedResult = await showTeenancialDateRangePicker(
+                        context: ctx,
+                        firstDate: DateTime(2020, 1, 1),
+                        lastDate: today,
+                        currentDate: today,
+                        initialDateRange: DateTimeRange(
+                          start: DateTime(2026, 11, 1),
+                          end: today,
+                        ),
+                      );
+                    },
+                    child: const Text('Buka Kalender'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.text('Buka Kalender'));
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        // Baik Oktober 2026 maupun November 2026 tampil bersamaan,
+        // dengan November 2026 di bawah Oktober 2026 (tanpa ruang kosong bawah).
+        expect(find.text('Oktober 2026'), findsOneWidget);
+        expect(find.text('November 2026'), findsOneWidget);
+        final octRect = tester.getRect(find.text('Oktober 2026'));
+        final novRect = tester.getRect(find.text('November 2026'));
+        expect(octRect.top, lessThan(novRect.top));
+
+        // Pilih rentang baru di bulan November (ketuk 10 lalu 15) lalu Simpan
+        await tester.tap(find.byKey(const ValueKey('date_range_day_2026_11_10')));
+        await tester.pump();
+        await tester.tap(find.byKey(const ValueKey('date_range_day_2026_11_15')));
+        await tester.pump();
+        await tester.tap(find.text('Simpan'));
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(pickedResult, isNotNull);
+        expect(pickedResult!.start, DateTime(2026, 11, 10));
+        expect(pickedResult!.end, DateTime(2026, 11, 15));
       },
     );
   });

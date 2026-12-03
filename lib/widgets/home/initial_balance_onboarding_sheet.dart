@@ -195,13 +195,13 @@ class _InitialBalanceOnboardingSheetState
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: primaryGreen, width: 1.2),
+        borderSide: const BorderSide(color: primaryGreen, width: 1.3),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
         borderSide: BorderSide(
-          color: primaryGreen.withValues(alpha: 0.45),
-          width: 1.2,
+          color: primaryGreen.withValues(alpha: 0.55),
+          width: 1.3,
         ),
       ),
       focusedBorder: OutlineInputBorder(
@@ -222,7 +222,7 @@ class _InitialBalanceOnboardingSheetState
           duration: const Duration(milliseconds: 140),
           padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 10),
           decoration: BoxDecoration(
-            color: selected ? primaryGreen : Colors.white,
+            color: selected ? primaryGreen : scaffoldBg,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: primaryGreen,

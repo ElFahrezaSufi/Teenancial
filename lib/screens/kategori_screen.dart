@@ -70,11 +70,11 @@ class _KategoriScreenState extends State<KategoriScreen> {
   String _processingLabel = 'Memproses...';
 
   static const List<TransactionType> _tabOrder = [
-    TransactionType.expense,
     TransactionType.income,
-    TransactionType.transfer,
+    TransactionType.expense,
     TransactionType.debt,
     TransactionType.receivable,
+    TransactionType.transfer,
   ];
 
   @override
@@ -248,182 +248,186 @@ class _KategoriScreenState extends State<KategoriScreen> {
       message: _processingLabel,
       child: Scaffold(
         backgroundColor: scaffoldBg,
-      appBar: const CustomAppBar(title: 'Kelola Kategori'),
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          Opacity(
-            opacity: 0.4,
-            child: Image.asset(
-              'assets/images/bg_curve.png',
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) =>
-                  const SizedBox.shrink(),
+        appBar: const CustomAppBar(title: 'Kelola Kategori'),
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            Opacity(
+              opacity: 0.4,
+              child: Image.asset(
+                'assets/images/bg_curve.png',
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) =>
+                    const SizedBox.shrink(),
+              ),
             ),
-          ),
-          SafeArea(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.fromLTRB(24, 18, 24, 8),
-                  child: Row(
-                    children: _tabOrder.map((type) {
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: CustomFilterChip(
+            SafeArea(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: _tabOrder.map((type) {
+                        return CustomFilterChip(
                           label: KategoriScreen.typeLabel(type),
                           selected: _selectedType == type,
                           onTap: () => setState(() => _selectedType = type),
-                        ),
-                      );
-                    }).toList(),
+                        );
+                      }).toList(),
+                    ),
                   ),
-                ),
-                Expanded(
-                  child: RefreshIndicator(
-                    color: primaryGreen,
-                    backgroundColor: scaffoldBg,
-                    onRefresh: () async {
-                      await categoryProvider?.loadCategories(silent: true);
-                    },
-                    child: SingleChildScrollView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(24, 12, 24, 40),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                'Kategori Kustom (${customList.length}/${CategoryRepository.maxCustomPerType})',
-                                style: const TextStyle(
-                                  color: primaryGreen,
-                                  fontSize: 14,
-                                  fontFamily: 'Inter',
-                                  fontWeight: FontWeight.w700,
+                  Expanded(
+                    child: RefreshIndicator(
+                      color: primaryGreen,
+                      backgroundColor: scaffoldBg,
+                      onRefresh: () async {
+                        await categoryProvider?.loadCategories(silent: true);
+                      },
+                      child: SingleChildScrollView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(24, 12, 24, 40),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    'Kategori Kustom (${customList.length}/${CategoryRepository.maxCustomPerType})',
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: primaryGreen,
+                                      fontSize: 14,
+                                      fontFamily: 'Inter',
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
                                 ),
-                              ),
-                              GestureDetector(
-                                onTap: () => _handleAddOrEdit(),
-                                child: const Row(
-                                  mainAxisSize: MainAxisSize.min,
+                                const SizedBox(width: 8),
+                                GestureDetector(
+                                  onTap: () => _handleAddOrEdit(),
+                                  child: const Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.add_circle_outline_rounded,
+                                        size: 16,
+                                        color: orangeText,
+                                      ),
+                                      SizedBox(width: 4),
+                                      Text(
+                                        'Tambah Kategori',
+                                        style: TextStyle(
+                                          color: orangeText,
+                                          fontSize: 13,
+                                          fontFamily: 'Inter',
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            if (customList.isEmpty)
+                              CustomCard(
+                                backgroundColor: cardBg,
+                                borderRadius: 16,
+                                padding: const EdgeInsets.all(18),
+                                child: Column(
                                   children: [
                                     Icon(
-                                      Icons.add_circle_outline_rounded,
-                                      size: 16,
-                                      color: orangeText,
+                                      Icons.category_outlined,
+                                      size: 36,
+                                      color:
+                                          primaryGreen.withValues(alpha: 0.5),
                                     ),
-                                    SizedBox(width: 4),
+                                    const SizedBox(height: 8),
                                     Text(
-                                      'Tambah Kategori',
-                                      style: TextStyle(
-                                        color: orangeText,
+                                      'Belum ada kategori kustom untuk ${KategoriScreen.typeLabel(_selectedType)}.',
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                        color: primaryGreen,
                                         fontSize: 13,
                                         fontFamily: 'Inter',
-                                        fontWeight: FontWeight.w700,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    OutlinedButton.icon(
+                                      onPressed: () => _handleAddOrEdit(),
+                                      icon: const Icon(
+                                        Icons.add_rounded,
+                                        size: 18,
+                                        color: primaryGreen,
+                                      ),
+                                      label: const Text(
+                                        'Buat Kategori Baru',
+                                        style: TextStyle(
+                                          color: primaryGreen,
+                                          fontFamily: 'Inter',
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      style: OutlinedButton.styleFrom(
+                                        side: const BorderSide(
+                                          color: primaryGreen,
+                                          width: 1.5,
+                                        ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(100),
+                                        ),
                                       ),
                                     ),
                                   ],
                                 ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-                          if (customList.isEmpty)
-                            CustomCard(
-                              backgroundColor: cardBg,
-                              borderRadius: 16,
-                              padding: const EdgeInsets.all(18),
-                              child: Column(
-                                children: [
-                                  Icon(
-                                    Icons.category_outlined,
-                                    size: 36,
-                                    color: primaryGreen.withValues(alpha: 0.5),
+                              )
+                            else
+                              ...customList.map(
+                                (cat) => Padding(
+                                  padding: const EdgeInsets.only(bottom: 10),
+                                  child: _CategoryTile(
+                                    category: cat,
+                                    onEdit: () =>
+                                        _handleAddOrEdit(categoryToEdit: cat),
+                                    onDelete: () => _handleDelete(cat),
                                   ),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    'Belum ada kategori kustom untuk ${KategoriScreen.typeLabel(_selectedType)}.',
-                                    textAlign: TextAlign.center,
-                                    style: const TextStyle(
-                                      color: primaryGreen,
-                                      fontSize: 13,
-                                      fontFamily: 'Inter',
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 12),
-                                  OutlinedButton.icon(
-                                    onPressed: () => _handleAddOrEdit(),
-                                    icon: const Icon(
-                                      Icons.add_rounded,
-                                      size: 18,
-                                      color: primaryGreen,
-                                    ),
-                                    label: const Text(
-                                      'Buat Kategori Baru',
-                                      style: TextStyle(
-                                        color: primaryGreen,
-                                        fontFamily: 'Inter',
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                    style: OutlinedButton.styleFrom(
-                                      side: const BorderSide(
-                                        color: primaryGreen,
-                                        width: 1.5,
-                                      ),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius:
-                                            BorderRadius.circular(100),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            )
-                          else
-                            ...customList.map(
-                              (cat) => Padding(
-                                padding: const EdgeInsets.only(bottom: 10),
-                                child: _CategoryTile(
-                                  category: cat,
-                                  onEdit: () =>
-                                      _handleAddOrEdit(categoryToEdit: cat),
-                                  onDelete: () => _handleDelete(cat),
                                 ),
                               ),
+                            const SizedBox(height: 24),
+                            const Text(
+                              'Kategori Bawaan',
+                              style: TextStyle(
+                                color: primaryGreen,
+                                fontSize: 14,
+                                fontFamily: 'Inter',
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
-                          const SizedBox(height: 24),
-                          const Text(
-                            'Kategori Bawaan',
-                            style: TextStyle(
-                              color: primaryGreen,
-                              fontSize: 14,
-                              fontFamily: 'Inter',
-                              fontWeight: FontWeight.w700,
+                            const SizedBox(height: 10),
+                            ...builtInList.map(
+                              (cat) => Padding(
+                                padding: const EdgeInsets.only(bottom: 10),
+                                child: _CategoryTile(category: cat),
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 10),
-                          ...builtInList.map(
-                            (cat) => Padding(
-                              padding: const EdgeInsets.only(bottom: 10),
-                              child: _CategoryTile(category: cat),
-                            ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
-      ),
+          ],
+        ),
       ),
     );
   }
