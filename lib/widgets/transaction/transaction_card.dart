@@ -132,13 +132,16 @@ class TransactionCard extends StatelessWidget {
       padding: const EdgeInsets.only(left: 14, right: 4, top: 12, bottom: 12),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          // Lebar tetap: ikon (40) + jarak (12) + penanda nominal (16) +
-          // slot menu (40). Sisanya dipakai nominal; judul mengambil sisa
-          // ruang lewat Expanded sehingga tidak ada baris yang meluap.
-          const double fixedWidth = 40 + 12 + 16 + 40;
-          final double amountMaxWidth = constraints.hasBoundedWidth
+          // Lebar tetap: ikon (40) + jarak kiri (12) + jarak judul-nominal (8) +
+          // penanda nominal (16) + slot menu (40). Nominal dibatasi maksimal 48%
+          // dari ruang tersisa agar kolom judul selalu memiliki lebar baca yang
+          // nyaman walau nominal bernilai ratusan juta.
+          const double fixedWidth = 40 + 12 + 8 + 16 + 40;
+          final double remainingWidth = constraints.hasBoundedWidth
               ? (constraints.maxWidth - fixedWidth).clamp(0.0, double.infinity)
               : double.infinity;
+          final double amountMaxWidth =
+              remainingWidth.isFinite ? remainingWidth * 0.48 : double.infinity;
           return Row(
             children: [
               Container(
@@ -272,6 +275,7 @@ class TransactionCard extends StatelessWidget {
                   ),
                 ),
               ),
+              const SizedBox(width: 8),
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [

@@ -468,8 +468,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                         ],
                                       ),
                                       Skeleton(
-                                        width: 92,
-                                        height: 92,
+                                        width: 72,
+                                        height: 72,
                                         radius: 100,
                                       ),
                                     ],

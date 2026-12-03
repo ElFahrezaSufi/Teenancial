@@ -36,41 +36,54 @@ class ProfileHeader extends StatelessWidget {
     final String greeting =
         trimmedName.isEmpty ? 'Halo!' : 'Halo, $trimmedName!';
 
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.only(left: 24, right: 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  greeting,
-                  style: AppTextStyles.headerName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final bool isCompact = constraints.maxWidth < 320;
+        final double leftPad = isCompact ? 8 : 16;
+        final double rightPad =
+            isCompact ? (hasFrame ? 4 : 8) : (hasFrame ? 8 : 16);
+        final double avatarSize = isCompact
+            ? (hasFrame ? 68 : 54)
+            : (hasFrame ? 80 : 62);
+        final double placeholderSize = isCompact ? 30 : 34;
+
+        return Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(left: leftPad, right: 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      greeting,
+                      style: AppTextStyles.headerName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 10),
+                    _LevelTierPill(level: level),
+                  ],
                 ),
-                const SizedBox(height: 12),
-                _LevelTierPill(level: level),
-              ],
+              ),
             ),
-          ),
-        ),
-        Padding(
-          padding: EdgeInsets.only(right: hasFrame ? 14 : 24),
-          child: GestureDetector(
-            onTap: onProfileTap,
-            child: UserAvatarWithFrame(
-              avatarImage: activeProvider,
-              frameId: frameId,
-              size: hasFrame ? 92 : 70,
-              placeholderIconSize: 38,
+            Padding(
+              padding: EdgeInsets.only(right: rightPad),
+              child: GestureDetector(
+                onTap: onProfileTap,
+                child: UserAvatarWithFrame(
+                  avatarImage: activeProvider,
+                  frameId: frameId,
+                  size: avatarSize,
+                  placeholderIconSize: placeholderSize,
+                ),
+              ),
             ),
-          ),
-        ),
-      ],
+          ],
+        );
+      },
     );
   }
 }
@@ -122,7 +135,7 @@ class _LevelTierPill extends StatelessWidget {
               ),
             ),
             Text(
-              '  •  Feen ${tier.label}',
+              '  |  Feen ${tier.label}',
               style: TextStyle(
                 color: palette.text.withValues(alpha: 0.85),
                 fontSize: 10.5,

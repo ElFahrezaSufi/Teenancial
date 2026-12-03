@@ -429,5 +429,40 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+
+    testWidgets(
+      'nominal ratusan juta di kartu sempit tidak memeras kolom judul dan tetap menyisakan jarak sebelum simbol nominal',
+      (WidgetTester tester) async {
+        _setViewport(tester, const Size(320, 640));
+        final hugeItem = TransactionModel(
+          id: 't_huge',
+          title: 'Biaya Semester Kuliah',
+          amount: 999999999,
+          date: DateTime(2026, 11, 10),
+          notes: 'Pembayaran UKT',
+          categoryId: 'c3',
+          type: TransactionType.expense,
+          dompetId: 'd1',
+        );
+
+        await tester.pumpWidget(
+          wrap(
+            TransactionCard(
+              item: hugeItem,
+              formatCurrency: (v) => 'Rp ${v.toStringAsFixed(0)}',
+              onEdit: (_) {},
+              onDelete: (_) {},
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(tester.takeException(), isNull);
+        final subtitleRect = tester.getRect(find.text('Pembayaran UKT'));
+        final prefixRect = tester.getRect(find.text('-'));
+        expect(subtitleRect.width, greaterThanOrEqualTo(60));
+        expect(prefixRect.left, greaterThanOrEqualTo(subtitleRect.right + 7));
+      },
+    );
   });
 }

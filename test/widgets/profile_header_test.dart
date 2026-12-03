@@ -42,6 +42,46 @@ void main() {
     await pumpHeader(tester, 1);
 
     expect(find.text('Halo, Poy!'), findsOneWidget);
+    expect(find.text('  |  Feen Rookie'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'tetap rapi tanpa overflow pada layar sempit 320 dp dengan nama panjang dan bingkai aktif',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: const MediaQueryData(
+              size: Size(320, 640),
+              textScaler: TextScaler.linear(1.25),
+            ),
+            child: Scaffold(
+              body: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: ProfileHeader(
+                  displayName: 'El Fahreza Sufi Pratama',
+                  level: 30,
+                  frameId: 'frame_gold',
+                  onProfileTap: () {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Halo, El Fahreza Sufi Pratama!'), findsOneWidget);
+      expect(find.text('  |  Feen Pro'), findsOneWidget);
+    },
+  );
 }

@@ -168,15 +168,22 @@ class _LoanPaymentDialogState extends State<LoanPaymentDialog> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Flexible(
-                    child: Text(
-                      Formatters.rupiah(_remaining),
-                      textAlign: TextAlign.end,
-                      style: const TextStyle(
-                        color: primaryGreen,
-                        fontSize: 14,
-                        fontFamily: 'Inter',
-                        fontWeight: FontWeight.w800,
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: Text(
+                          Formatters.rupiah(_remaining),
+                          maxLines: 1,
+                          style: const TextStyle(
+                            color: primaryGreen,
+                            fontSize: 14,
+                            fontFamily: 'Inter',
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -278,15 +285,22 @@ class _LoanPaymentDialogState extends State<LoanPaymentDialog> {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        Formatters.rupiah(selectedDompet.jumlah),
-                        textAlign: TextAlign.end,
-                        style: TextStyle(
-                          color: insufficient ? Colors.red : primaryGreen,
-                          fontSize: 12,
-                          fontFamily: 'Inter',
-                          fontWeight: FontWeight.w700,
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            Formatters.rupiah(selectedDompet.jumlah),
+                            maxLines: 1,
+                            style: TextStyle(
+                              color: insufficient ? Colors.red : primaryGreen,
+                              fontSize: 12,
+                              fontFamily: 'Inter',
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                         ),
                       ),
                     ),
