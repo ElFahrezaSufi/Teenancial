@@ -1,0 +1,226 @@
+name: Release Android APK
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: 'Tag rilis (format vX.Y.Z, mis. v1.0.0)'
+        required: true
+        type: string
+      prerelease:
+        description: 'Tandai sebagai pre-release'
+        required: false
+        default: false
+        type: boolean
+      release_notes:
+        description: 'Catatan rilis tambahan (opsional)'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  verify:
+    name: Quality Gate (Analyze & Test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.0'
+          channel: 'stable'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Static analysis
+        run: flutter analyze --no-pub
+
+      - name: Run unit and widget tests
+        run: flutter test --no-pub
+
+  build_and_release:
+    name: Build & Publish Android APK
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+
+    env:
+      GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx4G -XX:MaxMetaspaceSize=1G -XX:+HeapDumpOnOutOfMemoryError -Dorg.gradle.daemon=false
+      ORG_GRADLE_PROJECT_requireReleaseSigning: 'true'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve release tag and version metadata
+        id: meta
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_TAG: ${{ inputs.tag_name }}
+          INPUT_PRERELEASE: ${{ inputs.prerelease }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            TAG="$INPUT_TAG"
+          else
+            TAG="$REF_NAME"
+          fi
+
+          if ! echo "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+            echo "::error::Format tag tidak valid: '$TAG'. Gunakan format semver seperti v1.0.0 atau v1.0.0-beta.1."
+            exit 1
+          fi
+
+          VERSION_NAME="${TAG#v}"
+          IS_PRERELEASE="false"
+          if [ "$INPUT_PRERELEASE" = "true" ] || echo "$TAG" | grep -q '-'; then
+            IS_PRERELEASE="true"
+          fi
+
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$IS_PRERELEASE" >> "$GITHUB_OUTPUT"
+          echo "Resolved release tag=$TAG, version_name=$VERSION_NAME, prerelease=$IS_PRERELEASE"
+
+      - name: Validate required GitHub Secrets
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          MISSING=""
+          for VAR in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD GEMINI_API_KEY; do
+            if [ -z "${!VAR}" ]; then
+              MISSING="$MISSING $VAR"
+            fi
+          done
+          if [ -n "$MISSING" ]; then
+            echo "::error::GitHub Secrets berikut belum diatur di Settings -> Secrets and variables -> Actions:$MISSING"
+            exit 1
+          fi
+          echo "All required release secrets are present."
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+          cache: 'gradle'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.0'
+          channel: 'stable'
+          cache: true
+
+      - name: Decode Android release keystore and generate key.properties
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n' | base64 --decode > android/app/upload-keystore.jks
+          keytool -list \
+            -keystore android/app/upload-keystore.jks \
+            -storepass "$ANDROID_KEYSTORE_PASSWORD" \
+            -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=upload-keystore.jks\n' \
+            "$ANDROID_KEYSTORE_PASSWORD" \
+            "$ANDROID_KEY_PASSWORD" \
+            "$ANDROID_KEY_ALIAS" > android/key.properties
+          echo "Release keystore verified and android/key.properties created."
+
+      - name: Generate dart_defines.json from GitHub Secrets
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ secrets.GEMINI_MODEL }}
+          GEMINI_FALLBACK_MODEL: ${{ secrets.GEMINI_FALLBACK_MODEL }}
+          APP_VERSION: ${{ steps.meta.outputs.version_name }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+
+          payload = {
+              "GEMINI_API_KEY": os.environ["GEMINI_API_KEY"].strip(),
+              "GEMINI_MODEL": (os.environ.get("GEMINI_MODEL") or "gemini-flash-latest").strip(),
+              "GEMINI_FALLBACK_MODEL": (
+                  os.environ.get("GEMINI_FALLBACK_MODEL") or "gemini-flash-lite-latest"
+              ).strip(),
+              "APP_VERSION": os.environ["APP_VERSION"].strip(),
+          }
+          with open("dart_defines.json", "w", encoding="utf-8") as f:
+              json.dump(payload, f)
+          PY
+
+      - name: Tune Gradle JVM memory cap for GitHub Actions runner
+        run: |
+          sed -i 's/^org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx4G -XX:MaxMetaspaceSize=1G -XX:+HeapDumpOnOutOfMemoryError/' android/gradle.properties
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build Universal Release APK
+        run: |
+          flutter build apk --release \
+            --build-name="${{ steps.meta.outputs.version_name }}" \
+            --build-number="${{ github.run_number }}" \
+            --dart-define-from-file=dart_defines.json
+
+      - name: Package APK and generate SHA-256 checksum
+        run: |
+          mkdir -p release-artifacts
+          APK_NAME="Teenancial-${{ steps.meta.outputs.tag }}.apk"
+          cp build/app/outputs/flutter-apk/app-release.apk "release-artifacts/$APK_NAME"
+          (cd release-artifacts && sha256sum "$APK_NAME" > SHA256SUMS.txt)
+          ls -lh release-artifacts/
+          cat release-artifacts/SHA256SUMS.txt
+
+      - name: Upload APK build artifact backup
+        uses: actions/upload-artifact@v4
+        with:
+          name: Teenancial-${{ steps.meta.outputs.tag }}-apk
+          path: release-artifacts/*
+          retention-days: 14
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: Teenancial ${{ steps.meta.outputs.tag }}
+          prerelease: ${{ steps.meta.outputs.prerelease == 'true' }}
+          generate_release_notes: true
+          body: |
+            ### Rilis Android Teenancial ${{ steps.meta.outputs.tag }}
+
+            **Cara Memasang di Android:**
+            1. Unduh file `Teenancial-${{ steps.meta.outputs.tag }}.apk` pada bagian **Assets** di bawah.
+            2. Buka file `.apk` di perangkat Android dan izinkan pemasangan dari sumber ini bila diminta.
+            3. (Opsional) Cocokkan integritas file dengan checksum di `SHA256SUMS.txt`.
+
+            ${{ inputs.release_notes }}
+          files: |
+            release-artifacts/Teenancial-${{ steps.meta.outputs.tag }}.apk
+            release-artifacts/SHA256SUMS.txt
+
+      - name: Cleanup sensitive temporary files
+        if: always()
+        run: rm -f android/key.properties android/app/upload-keystore.jks dart_defines.json
