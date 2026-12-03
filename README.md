@@ -15,7 +15,7 @@ Teenancial adalah aplikasi manajemen keuangan Android berbasis Flutter dan Fireb
 - **Notifikasi & Pengingat Lokal:** Pengingat jatuh tempo pinjaman terjadwal (H-1 dan Hari-H pukul 09.00), notifikasi instan transaksi pinjaman, serta pengingat harian pencatatan transaksi & misi Feen.
 - **Ruang Belajar, Gamifikasi Misi & XP, & Lemari Feen:** Materi edukasi literasi finansial & kuis berbasis Firestore, sistem Misi Harian/Mingguan/Bulanan/Sekali Selesai, *streak* harian, kenaikan Level/XP, dan kustomisasi aksesoris serta bingkai avatar di **Lemari Feen**.
 - **Asisten AI "Tanya Feen" (Gemini API):** Chatbot finansial personal berbasis **Google Gemini API** yang membaca ringkasan konteks keuangan langsung (tanpa mengirim PII seperti email/UID), mendukung personalisasi status pendidikan/pekerjaan & gaya bahasa Feen, riwayat obrolan multi-sesi di Firestore, dan pintasan kontekstual dari Laporan, Target, dan Ruang Belajar.
-- **Dukungan Offline Tingkatan A & Global Error Boundary:** Banner status koneksi global, baca cepat dari cache Firestore saat offline, guard ramah untuk aksi tulis saat offline, auto-sync senyap saat kembali online, serta halaman fallback error global & logger terstruktur.
+- **Dukungan Offline Tingkatan A & Observabilitas:** Banner status koneksi global, baca cepat dari cache Firestore saat offline, guard ramah untuk aksi tulis saat offline, auto-sync senyap saat kembali online, global error boundary, `AppLogger` terstruktur ber-sanitasi PII, serta integrasi **Firebase Crashlytics** untuk pemantauan error di APK rilis.
 
 ## Kelompok Pura-Pura Galiat
 
@@ -150,8 +150,9 @@ Buka **GitHub Repo -> Settings -> Secrets and variables -> Actions -> New reposi
 
 *(Opsional: `GEMINI_MODEL` dan `GEMINI_FALLBACK_MODEL` bila ingin menimpa model default.)*
 
-#### 4. Deploy Firestore Security Rules & Batasi Preset Cloudinary
+#### 4. Deploy Firestore Security Rules, Aktifkan Crashlytics, & Batasi Preset Cloudinary
 - Deploy `firestore.rules` ke Firebase melalui CLI (`firebase deploy --only firestore:rules`) atau tempel langsung di **Firebase Console -> Firestore Database -> Rules -> Publish**.
+- Aktifkan **Firebase Crashlytics** sekali klik di **Firebase Console -> Build -> Crashlytics -> Enable Crashlytics** agar laporan crash dari APK rilis terkumpul otomatis.
 - Di **Cloudinary Dashboard -> Settings -> Upload -> Upload presets (`Teenancial`)**, aktifkan pembatasan format (`jpg,jpeg,png,webp`), ukuran maksimum (`5 MB`), dan folder tujuan khusus (mis. `teenancial`).
 
 #### 5. Memicu Rilis APK ke GitHub Releases

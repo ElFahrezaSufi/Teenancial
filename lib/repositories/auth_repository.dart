@@ -5,6 +5,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import '../config/app_constants.dart';
 import '../models/dompet_model.dart';
 import '../services/firestore_service.dart';
+import '../utils/app_logger.dart';
 
 /// Dilempar ketika pengguna membatalkan proses re-autentikasi Google.
 class ReauthCanceledException implements Exception {
@@ -95,8 +96,13 @@ class AuthRepository {
         // Kirim email verifikasi (kalau gagal, akun tetap dibuat).
         try {
           await user.sendEmailVerification();
-        } catch (e) {
-          debugPrint('Gagal mengirim email verifikasi: $e');
+        } catch (e, stack) {
+          AppLogger.warning(
+            'AuthRepository',
+            'Gagal mengirim email verifikasi',
+            error: e,
+            stackTrace: stack,
+          );
         }
       } catch (_) {
         try {
@@ -195,27 +201,46 @@ class AuthRepository {
       }
 
       return userCredential;
-    } on GoogleSignInException catch (e) {
+    } on GoogleSignInException catch (e, stack) {
       if (e.code == GoogleSignInExceptionCode.canceled) {
-        debugPrint(
+        AppLogger.info(
+          'AuthRepository',
           'Login Google dibatalkan / ditolak Credential Manager: '
-          '${e.description ?? e.code.name}',
+              '${e.description ?? e.code.name}',
         );
         return null;
       }
-      debugPrint('Error Login Google (${e.code.name}): ${e.description}');
+      AppLogger.error(
+        'AuthRepository',
+        'Error Login Google (${e.code.name}): ${e.description}',
+        error: e,
+        stackTrace: stack,
+      );
       throw Exception('Gagal masuk dengan Google: ${e.description ?? e}');
-    } on FirebaseAuthException catch (e) {
+    } on FirebaseAuthException catch (e, stack) {
       if (kIsWeb &&
           (e.code == 'popup-closed-by-user' ||
               e.code == 'cancelled-popup-request')) {
-        debugPrint('Popup Login Google ditutup oleh pengguna.');
+        AppLogger.info(
+          'AuthRepository',
+          'Popup Login Google ditutup oleh pengguna.',
+        );
         return null;
       }
-      debugPrint('Error Firebase Login Google (${e.code}): ${e.message}');
+      AppLogger.error(
+        'AuthRepository',
+        'Error Firebase Login Google (${e.code}): ${e.message}',
+        error: e,
+        stackTrace: stack,
+      );
       throw Exception('Gagal masuk dengan Google: ${e.message ?? e.code}');
-    } catch (e) {
-      debugPrint('Error Login Google: $e');
+    } catch (e, stack) {
+      AppLogger.error(
+        'AuthRepository',
+        'Error Login Google tak terduga',
+        error: e,
+        stackTrace: stack,
+      );
       throw Exception('Gagal masuk dengan Google: $e');
     }
   }
@@ -431,8 +456,13 @@ class AuthRepository {
       try {
         await _ensureGoogleInitialized();
         await GoogleSignIn.instance.signOut();
-      } catch (e) {
-        debugPrint('Gagal membersihkan sesi Google Sign-In: $e');
+      } catch (e, stack) {
+        AppLogger.warning(
+          'AuthRepository',
+          'Gagal membersihkan sesi Google Sign-In',
+          error: e,
+          stackTrace: stack,
+        );
       }
     }
 

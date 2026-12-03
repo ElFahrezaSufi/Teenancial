@@ -24,3 +24,7 @@
 -keep class com.google.android.libraries.identity.googleid.** { *; }
 -dontwarn androidx.credentials.**
 -dontwarn com.google.android.libraries.identity.googleid.**
+
+# Firebase Crashlytics readable stack traces under R8
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
