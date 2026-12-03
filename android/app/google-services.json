@@ -22,6 +22,14 @@
           }
         },
         {
+          "client_id": "588500823096-skk2vcrmjluimj3fm53sgqba9ens2sbv.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.teenancial",
+            "certificate_hash": "61fec12ac5b1837c42af1878e78282051f19fbbc"
+          }
+        },
+        {
           "client_id": "588500823096-ufiutsbi7be0tta8v3meb6rsurgq82u6.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
