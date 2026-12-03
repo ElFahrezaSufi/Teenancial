@@ -1,0 +1,8 @@
+# Salin file ini menjadi `android/key.properties` untuk build rilis lokal.
+# JANGAN PERNAH commit `android/key.properties` atau file `.jks`/`.keystore` ke Git!
+# Untuk GitHub Actions CI/CD, simpan nilai-nilai ini di GitHub Repository Secrets.
+
+storePassword=ISI_PASSWORD_KEYSTORE
+keyPassword=ISI_PASSWORD_KEY
+keyAlias=upload
+storeFile=upload-keystore.jks
