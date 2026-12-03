@@ -6,11 +6,18 @@ import 'package:provider/provider.dart';
 import '../config/app_routes.dart';
 import '../providers/auth_provider.dart';
 import '../theme/app_colors.dart';
+import '../utils/error_mapper.dart';
 import '../widgets/common/auth_scaffold.dart';
 import '../widgets/common/custom_text_field.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
+
+  /// Pesan generik agar formulir lupa password tidak membocorkan apakah
+  /// suatu alamat email terdaftar di sistem (anti-enumerasi).
+  static const String genericResetSentMessage =
+      'Jika email tersebut terdaftar, tautan reset password telah dikirim. '
+      'Silakan cek kotak masuk atau folder spam.';
 
   @override
   State<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
@@ -31,6 +38,17 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     context.go(AppRoutes.login);
   }
 
+  void _showGenericResetSentAndReturn() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(ForgotPasswordScreen.genericResetSentMessage),
+        backgroundColor: primaryGreen,
+        duration: Duration(seconds: 4),
+      ),
+    );
+    _goBackToLogin();
+  }
+
   Future<void> _handleResetPassword() async {
     if (_formKey.currentState?.validate() ?? false) {
       setState(() => _isLoading = true);
@@ -42,32 +60,20 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
         if (!mounted) return;
         setState(() => _isLoading = false);
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Tautan reset password berhasil dikirim! Silakan cek emailmu.',
-            ),
-            backgroundColor: primaryGreen,
-            duration: Duration(seconds: 4),
-          ),
-        );
-
-        _goBackToLogin();
+        _showGenericResetSentAndReturn();
       } on FirebaseAuthException catch (e) {
         if (!mounted) return;
         setState(() => _isLoading = false);
 
-        String errorMessage = 'Terjadi kesalahan sistem. Silakan coba lagi.';
-
         if (e.code == 'user-not-found') {
-          errorMessage =
-              'Email tidak terdaftar. Silakan periksa kembali emailmu.';
-        } else if (e.code == 'invalid-email') {
-          errorMessage = 'Format email tidak valid.';
-        } else if (e.code == 'too-many-requests') {
-          errorMessage = 'Terlalu banyak percobaan. Coba lagi nanti.';
+          _showGenericResetSentAndReturn();
+          return;
         }
+
+        final errorMessage = ErrorMapper.message(
+          e,
+          fallback: 'Terjadi kesalahan sistem. Silakan coba lagi.',
+        );
 
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -80,8 +86,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         setState(() => _isLoading = false);
 
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Terjadi kesalahan jaringan, silakan coba lagi.'),
+          SnackBar(
+            content: Text(
+              ErrorMapper.message(
+                e,
+                fallback: 'Terjadi kesalahan jaringan, silakan coba lagi.',
+              ),
+            ),
             backgroundColor: Colors.redAccent,
           ),
         );
