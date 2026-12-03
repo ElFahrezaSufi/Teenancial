@@ -1,23 +1,428 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // User hanya boleh membaca & mengubah dokumen profilnya sendiri
-    match /users/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+    // -------------------------------------------------------------------------
+    // Helper autentikasi & validasi tipe umum
+    // -------------------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
 
-      // Sekalian melindungi sub-koleksi di bawah user (misal nanti ada dompet/transaksi/target)
-      match /{document=**} {
-        allow read, write: if request.auth != null && request.auth.uid == userId;
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isStringMax(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isNonEmptyString(val, maxLen) {
+      return val is string && val.size() > 0 && val.size() <= maxLen;
+    }
+
+    function optionalString(data, key, maxLen) {
+      return !(key in data) || data[key] == null || isStringMax(data[key], maxLen);
+    }
+
+    function optionalBool(data, key) {
+      return !(key in data) || data[key] == null || data[key] is bool;
+    }
+
+    function isNonNegativeNumber(val) {
+      return (val is int || val is float) && val >= 0;
+    }
+
+    function isPositiveNumber(val) {
+      return (val is int || val is float) && val > 0;
+    }
+
+    function optionalNonNegativeNumber(data, key) {
+      return !(key in data) || data[key] == null || isNonNegativeNumber(data[key]);
+    }
+
+    function optionalNonNegativeInt(data, key, maxVal) {
+      return !(key in data)
+        || data[key] == null
+        || (data[key] is int && data[key] >= 0 && data[key] <= maxVal);
+    }
+
+    function isDateValue(val, strictTimestamp) {
+      return val is timestamp
+        || (!strictTimestamp && val is string && val.size() <= 40);
+    }
+
+    function optionalDateValue(data, key, strictTimestamp) {
+      return !(key in data)
+        || data[key] == null
+        || isDateValue(data[key], strictTimestamp);
+    }
+
+    function optionalListMax(data, key, maxLen) {
+      return !(key in data)
+        || data[key] == null
+        || (data[key] is list && data[key].size() <= maxLen);
+    }
+
+    function optionalMapMax(data, key, maxLen) {
+      return !(key in data)
+        || data[key] == null
+        || (data[key] is map && data[key].size() <= maxLen);
+    }
+
+    // -------------------------------------------------------------------------
+    // Validator per koleksi
+    // -------------------------------------------------------------------------
+    function isValidUserDoc(data, userId, isCreate) {
+      let allowedCreateKeys = [
+        'uid',
+        'email',
+        'name',
+        'profileImageUrl',
+        'occupationStatus',
+        'feenTone',
+        'completedModules',
+        'completedQuizzes',
+        'xp',
+        'feenEquipped',
+        'initialBalanceOnboardingDone',
+        'createdAt'
+      ];
+      let allowedUpdateKeys = [
+        'uid',
+        'email',
+        'name',
+        'profileImageUrl',
+        'occupationStatus',
+        'feenTone',
+        'completedModules',
+        'completedQuizzes',
+        'xp',
+        'feenEquipped',
+        'initialBalanceOnboardingDone',
+        'createdAt',
+        'age',
+        'birthDate',
+        'gender'
+      ];
+      return (isCreate
+          ? data.keys().hasOnly(allowedCreateKeys)
+          : data.keys().hasOnly(allowedUpdateKeys))
+        && (!('uid' in data) || data.uid == userId)
+        && optionalString(data, 'email', 254)
+        && (!('name' in data) || isNonEmptyString(data.name, 100))
+        && optionalString(data, 'profileImageUrl', 1500)
+        && optionalString(data, 'occupationStatus', 80)
+        && (!('feenTone' in data)
+          || data.feenTone == null
+          || data.feenTone in ['casual', 'concise', 'educational'])
+        && optionalListMax(data, 'completedModules', 500)
+        && optionalListMax(data, 'completedQuizzes', 500)
+        && optionalNonNegativeInt(data, 'xp', 10000000)
+        && optionalMapMax(data, 'feenEquipped', 20)
+        && optionalBool(data, 'initialBalanceOnboardingDone')
+        && optionalDateValue(data, 'createdAt', isCreate);
+    }
+
+    function isValidWalletDoc(data, isCreate) {
+      return data.keys().hasOnly([
+          'id',
+          'jenis',
+          'nama',
+          'jumlah',
+          'catatan',
+          'createdAt'
+        ])
+        && optionalString(data, 'id', 100)
+        && data.jenis in ['cash', 'accounts', 'card']
+        && isNonEmptyString(data.nama, 80)
+        && isNonNegativeNumber(data.jumlah)
+        && optionalString(data, 'catatan', 300)
+        && optionalDateValue(data, 'createdAt', isCreate);
+    }
+
+    function isValidTransactionDoc(data, isCreate) {
+      let allowedKeys = [
+        'id',
+        'title',
+        'amount',
+        'date',
+        'notes',
+        'categoryId',
+        'type',
+        'dompetId',
+        'destinationDompetId',
+        'dueDate',
+        'contactId',
+        'counterpartyName',
+        'isPaid',
+        'paidDompetId',
+        'payments',
+        'isAdjustment',
+        'isInitialBalance',
+        'recurringId',
+        'targetId',
+        'skipWalletEffect'
+      ];
+      return (isCreate ? data.keys().hasOnly(allowedKeys) : data.size() <= 25)
+        && optionalString(data, 'id', 120)
+        && (isCreate
+          ? isNonEmptyString(data.title, 150)
+          : isStringMax(data.title, 150))
+        && (isCreate
+          ? isPositiveNumber(data.amount)
+          : isNonNegativeNumber(data.amount))
+        && isDateValue(data.date, isCreate)
+        && optionalString(data, 'notes', 500)
+        && (isCreate
+          ? isNonEmptyString(data.categoryId, 60)
+          : optionalString(data, 'categoryId', 60))
+        && data.type in ['income', 'expense', 'transfer', 'debt', 'receivable']
+        && isNonEmptyString(data.dompetId, 100)
+        && optionalString(data, 'destinationDompetId', 100)
+        && optionalDateValue(data, 'dueDate', isCreate)
+        && optionalString(data, 'contactId', 100)
+        && optionalString(data, 'counterpartyName', 100)
+        && optionalBool(data, 'isPaid')
+        && optionalString(data, 'paidDompetId', 100)
+        && optionalListMax(data, 'payments', 200)
+        && optionalBool(data, 'isAdjustment')
+        && optionalBool(data, 'isInitialBalance')
+        && optionalString(data, 'recurringId', 100)
+        && optionalString(data, 'targetId', 100)
+        && optionalBool(data, 'skipWalletEffect');
+    }
+
+    function isValidTargetDoc(data, isCreate) {
+      let allowedKeys = [
+        'id',
+        'nama',
+        'targetAmount',
+        'savedAmount',
+        'imageUrl',
+        'isPinned',
+        'createdAt',
+        'deadline',
+        'isSettled'
+      ];
+      return (isCreate ? data.keys().hasOnly(allowedKeys) : data.size() <= 15)
+        && optionalString(data, 'id', 100)
+        && isNonEmptyString(data.nama, 100)
+        && isPositiveNumber(data.targetAmount)
+        && (isCreate
+          ? isNonNegativeNumber(data.savedAmount)
+          : optionalNonNegativeNumber(data, 'savedAmount'))
+        && optionalString(data, 'imageUrl', 1500)
+        && optionalBool(data, 'isPinned')
+        && optionalBool(data, 'isSettled')
+        && optionalDateValue(data, 'createdAt', isCreate)
+        && optionalDateValue(data, 'deadline', isCreate);
+    }
+
+    function isValidContactDoc(data) {
+      return data.keys().hasOnly(['id', 'name', 'note'])
+        && optionalString(data, 'id', 100)
+        && isNonEmptyString(data.name, 80)
+        && optionalString(data, 'note', 300);
+    }
+
+    function isValidCategoryDoc(data, isCreate) {
+      return data.keys().hasOnly([
+          'id',
+          'name',
+          'type',
+          'iconKey',
+          'colorValue',
+          'createdAt'
+        ])
+        && optionalString(data, 'id', 100)
+        && isNonEmptyString(data.name, 20)
+        && data.type in ['income', 'expense', 'transfer', 'debt', 'receivable']
+        && isNonEmptyString(data.iconKey, 40)
+        && data.colorValue is int
+        && optionalDateValue(data, 'createdAt', isCreate);
+    }
+
+    function isValidRecurringDoc(data, isCreate) {
+      return data.keys().hasOnly([
+          'id',
+          'title',
+          'amount',
+          'notes',
+          'categoryId',
+          'type',
+          'dompetId',
+          'destinationDompetId',
+          'contactId',
+          'counterpartyName',
+          'frequency',
+          'intervalCount',
+          'startDate',
+          'nextRunDate',
+          'endDate',
+          'lastRunDate',
+          'isActive',
+          'generatedCount',
+          'skippedCount',
+          'lastSkipReason',
+          'createdAt'
+        ])
+        && optionalString(data, 'id', 100)
+        && isNonEmptyString(data.title, 150)
+        && isPositiveNumber(data.amount)
+        && optionalString(data, 'notes', 500)
+        && isNonEmptyString(data.categoryId, 60)
+        && data.type in ['income', 'expense', 'transfer']
+        && isNonEmptyString(data.dompetId, 100)
+        && optionalString(data, 'destinationDompetId', 100)
+        && optionalString(data, 'contactId', 100)
+        && optionalString(data, 'counterpartyName', 100)
+        && data.frequency in ['daily', 'weekly', 'monthly', 'yearly']
+        && data.intervalCount is int
+        && data.intervalCount >= 1
+        && data.intervalCount <= 365
+        && isDateValue(data.startDate, isCreate)
+        && isDateValue(data.nextRunDate, isCreate)
+        && optionalDateValue(data, 'endDate', isCreate)
+        && optionalDateValue(data, 'lastRunDate', isCreate)
+        && data.isActive is bool
+        && optionalNonNegativeInt(data, 'generatedCount', 100000)
+        && optionalNonNegativeInt(data, 'skippedCount', 100000)
+        && optionalString(data, 'lastSkipReason', 400)
+        && optionalDateValue(data, 'createdAt', isCreate);
+    }
+
+    function isValidMissionGamificationDoc(data) {
+      return data.keys().hasOnly([
+          'weeklyAnchor',
+          'monthlyAnchor',
+          'streakCount',
+          'lastStreakDate',
+          'counters',
+          'claimedKeys',
+          'updatedAt'
+        ])
+        && isNonEmptyString(data.weeklyAnchor, 20)
+        && isNonEmptyString(data.monthlyAnchor, 20)
+        && data.streakCount is int
+        && data.streakCount >= 0
+        && data.streakCount <= 100000
+        && optionalString(data, 'lastStreakDate', 20)
+        && optionalMapMax(data, 'counters', 100)
+        && optionalListMax(data, 'claimedKeys', 500)
+        && optionalDateValue(data, 'updatedAt', true);
+    }
+
+    function isValidChatSessionDoc(data, isCreate) {
+      return data.keys().hasOnly([
+          'id',
+          'title',
+          'lastMessagePreview',
+          'messageCount',
+          'createdAt',
+          'updatedAt'
+        ])
+        && optionalString(data, 'id', 100)
+        && isNonEmptyString(data.title, 100)
+        && isStringMax(data.lastMessagePreview, 200)
+        && data.messageCount is int
+        && data.messageCount >= 0
+        && data.messageCount <= 10000
+        && isDateValue(data.createdAt, isCreate)
+        && isDateValue(data.updatedAt, isCreate);
+    }
+
+    function isValidChatMessageDoc(data, isCreate) {
+      return data.keys().hasOnly([
+          'id',
+          'role',
+          'text',
+          'createdAt',
+          'pose',
+          'suggestedRoutes'
+        ])
+        && optionalString(data, 'id', 100)
+        && data.role in ['user', 'model']
+        && isNonEmptyString(data.text, 10000)
+        && isDateValue(data.createdAt, isCreate)
+        && (!('pose' in data)
+          || data.pose == null
+          || data.pose in ['normal', 'saving', 'learning', 'levelup', 'alert'])
+        && optionalListMax(data, 'suggestedRoutes', 10);
+    }
+
+    // -------------------------------------------------------------------------
+    // Aturan koleksi pengguna & seluruh subkoleksi eksplisit
+    // -------------------------------------------------------------------------
+    match /users/{userId} {
+      allow read, delete: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUserDoc(request.resource.data, userId, true);
+      allow update: if isOwner(userId) && isValidUserDoc(request.resource.data, userId, false);
+
+      match /wallets/{walletId} {
+        allow read, delete: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidWalletDoc(request.resource.data, true);
+        allow update: if isOwner(userId) && isValidWalletDoc(request.resource.data, false);
+      }
+
+      match /transactions/{txId} {
+        allow read, delete: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidTransactionDoc(request.resource.data, true);
+        allow update: if isOwner(userId) && isValidTransactionDoc(request.resource.data, false);
+      }
+
+      match /targets/{targetId} {
+        allow read, delete: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidTargetDoc(request.resource.data, true);
+        allow update: if isOwner(userId) && isValidTargetDoc(request.resource.data, false);
+      }
+
+      match /contacts/{contactId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidContactDoc(request.resource.data);
+      }
+
+      match /categories/{categoryId} {
+        allow read, delete: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidCategoryDoc(request.resource.data, true);
+        allow update: if isOwner(userId) && isValidCategoryDoc(request.resource.data, false);
+      }
+
+      match /recurring/{recurringId} {
+        allow read, delete: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidRecurringDoc(request.resource.data, true);
+        allow update: if isOwner(userId) && isValidRecurringDoc(request.resource.data, false);
+      }
+
+      match /gamification/{docId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && docId == 'missions'
+          && isValidMissionGamificationDoc(request.resource.data);
+      }
+
+      match /chat_sessions/{sessionId} {
+        allow read, delete: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidChatSessionDoc(request.resource.data, true);
+        allow update: if isOwner(userId) && isValidChatSessionDoc(request.resource.data, false);
+
+        match /messages/{messageId} {
+          allow read, delete: if isOwner(userId);
+          allow create: if isOwner(userId) && isValidChatMessageDoc(request.resource.data, true);
+          allow update: if isOwner(userId) && isValidChatMessageDoc(request.resource.data, false);
+        }
       }
     }
-    // Materi & kuis Ruang Belajar: semua pengguna yang login boleh membaca,
-    // tidak ada yang boleh menulis dari aplikasi (isi diubah lewat skrip seed / Console).
+
+    // -------------------------------------------------------------------------
+    // Materi & kuis Ruang Belajar: baca-saja untuk pengguna terautentikasi
+    // -------------------------------------------------------------------------
     match /belajar_levels/{levelId} {
-      allow read: if request.auth != null;
+      allow read: if isSignedIn();
       allow write: if false;
     }
+
     match /belajar_modules/{moduleId} {
-      allow read: if request.auth != null;
+      allow read: if isSignedIn();
       allow write: if false;
     }
   }
