@@ -28,16 +28,26 @@ service cloud.firestore {
       return !(key in data) || data[key] == null || data[key] is bool;
     }
 
+    function isNumber(val) {
+      return val is int || val is float;
+    }
+
     function isNonNegativeNumber(val) {
-      return (val is int || val is float) && val >= 0;
+      return isNumber(val) && val >= 0;
     }
 
     function isPositiveNumber(val) {
-      return (val is int || val is float) && val > 0;
+      return isNumber(val) && val > 0;
     }
 
     function optionalNonNegativeNumber(data, key) {
       return !(key in data) || data[key] == null || isNonNegativeNumber(data[key]);
+    }
+
+    function optionalNonNegativeNumberMax(data, key, maxVal) {
+      return !(key in data)
+        || data[key] == null
+        || (isNonNegativeNumber(data[key]) && data[key] <= maxVal);
     }
 
     function optionalNonNegativeInt(data, key, maxVal) {
@@ -48,7 +58,7 @@ service cloud.firestore {
 
     function isDateValue(val, strictTimestamp) {
       return val is timestamp
-        || (!strictTimestamp && val is string && val.size() <= 40);
+        || (!strictTimestamp && ((val is string && val.size() <= 40) || val is int));
     }
 
     function optionalDateValue(data, key, strictTimestamp) {
@@ -67,6 +77,14 @@ service cloud.firestore {
       return !(key in data)
         || data[key] == null
         || (data[key] is map && data[key].size() <= maxLen);
+    }
+
+    function hasAllowedKeys(isCreate, allowedCreateKeys, allowedUpdateKeys, maxTotalKeys) {
+      return isCreate
+        ? request.resource.data.keys().hasOnly(allowedCreateKeys)
+        : (request.resource.data.diff(resource.data).addedKeys().hasOnly(allowedUpdateKeys)
+            && request.resource.data.diff(resource.data).changedKeys().hasOnly(allowedUpdateKeys)
+            && request.resource.data.size() <= maxTotalKeys);
     }
 
     // -------------------------------------------------------------------------
@@ -102,14 +120,17 @@ service cloud.firestore {
         'createdAt',
         'age',
         'birthDate',
-        'gender'
+        'gender',
+        'walletSeeded',
+        'legacyFinanceSeeded'
       ];
-      return (isCreate
-          ? data.keys().hasOnly(allowedCreateKeys)
-          : data.keys().hasOnly(allowedUpdateKeys))
+      return hasAllowedKeys(isCreate, allowedCreateKeys, allowedUpdateKeys, 35)
         && (!('uid' in data) || data.uid == userId)
         && optionalString(data, 'email', 254)
-        && (!('name' in data) || isNonEmptyString(data.name, 100))
+        && (!('name' in data)
+          || (isCreate
+            ? isNonEmptyString(data.name, 100)
+            : isStringMax(data.name, 100)))
         && optionalString(data, 'profileImageUrl', 1500)
         && optionalString(data, 'occupationStatus', 80)
         && (!('feenTone' in data)
@@ -117,25 +138,32 @@ service cloud.firestore {
           || data.feenTone in ['casual', 'concise', 'educational'])
         && optionalListMax(data, 'completedModules', 500)
         && optionalListMax(data, 'completedQuizzes', 500)
-        && optionalNonNegativeInt(data, 'xp', 10000000)
+        && optionalNonNegativeNumberMax(data, 'xp', 10000000)
         && optionalMapMax(data, 'feenEquipped', 20)
         && optionalBool(data, 'initialBalanceOnboardingDone')
         && optionalDateValue(data, 'createdAt', isCreate);
     }
 
     function isValidWalletDoc(data, isCreate) {
-      return data.keys().hasOnly([
-          'id',
-          'jenis',
-          'nama',
-          'jumlah',
-          'catatan',
-          'createdAt'
-        ])
+      let allowedKeys = [
+        'id',
+        'jenis',
+        'nama',
+        'jumlah',
+        'catatan',
+        'createdAt'
+      ];
+      return hasAllowedKeys(isCreate, allowedKeys, allowedKeys, 15)
         && optionalString(data, 'id', 100)
         && data.jenis in ['cash', 'accounts', 'card']
         && isNonEmptyString(data.nama, 80)
-        && isNonNegativeNumber(data.jumlah)
+        && (isCreate
+          ? isNonNegativeNumber(data.jumlah)
+          : (isNumber(data.jumlah)
+            && (data.jumlah >= 0
+              || ('jumlah' in resource.data
+                && isNumber(resource.data.jumlah)
+                && data.jumlah >= resource.data.jumlah))))
         && optionalString(data, 'catatan', 300)
         && optionalDateValue(data, 'createdAt', isCreate);
     }
@@ -163,21 +191,28 @@ service cloud.firestore {
         'targetId',
         'skipWalletEffect'
       ];
-      return (isCreate ? data.keys().hasOnly(allowedKeys) : data.size() <= 25)
+      return hasAllowedKeys(isCreate, allowedKeys, allowedKeys, 25)
         && optionalString(data, 'id', 120)
         && (isCreate
           ? isNonEmptyString(data.title, 150)
-          : isStringMax(data.title, 150))
+          : optionalString(data, 'title', 150))
         && (isCreate
           ? isPositiveNumber(data.amount)
-          : isNonNegativeNumber(data.amount))
-        && isDateValue(data.date, isCreate)
+          : optionalNonNegativeNumber(data, 'amount'))
+        && (isCreate
+          ? isDateValue(data.date, true)
+          : optionalDateValue(data, 'date', false))
         && optionalString(data, 'notes', 500)
         && (isCreate
           ? isNonEmptyString(data.categoryId, 60)
           : optionalString(data, 'categoryId', 60))
-        && data.type in ['income', 'expense', 'transfer', 'debt', 'receivable']
-        && isNonEmptyString(data.dompetId, 100)
+        && (isCreate
+          ? (data.type in ['income', 'expense', 'transfer', 'debt', 'receivable'])
+          : (!('type' in data)
+            || data.type in ['income', 'expense', 'transfer', 'debt', 'receivable']))
+        && (isCreate
+          ? isNonEmptyString(data.dompetId, 100)
+          : optionalString(data, 'dompetId', 100))
         && optionalString(data, 'destinationDompetId', 100)
         && optionalDateValue(data, 'dueDate', isCreate)
         && optionalString(data, 'contactId', 100)
@@ -204,7 +239,7 @@ service cloud.firestore {
         'deadline',
         'isSettled'
       ];
-      return (isCreate ? data.keys().hasOnly(allowedKeys) : data.size() <= 15)
+      return hasAllowedKeys(isCreate, allowedKeys, allowedKeys, 15)
         && optionalString(data, 'id', 100)
         && isNonEmptyString(data.nama, 100)
         && isPositiveNumber(data.targetAmount)
@@ -218,22 +253,24 @@ service cloud.firestore {
         && optionalDateValue(data, 'deadline', isCreate);
     }
 
-    function isValidContactDoc(data) {
-      return data.keys().hasOnly(['id', 'name', 'note'])
+    function isValidContactDoc(data, isCreate) {
+      let allowedKeys = ['id', 'name', 'note'];
+      return hasAllowedKeys(isCreate, allowedKeys, allowedKeys, 10)
         && optionalString(data, 'id', 100)
         && isNonEmptyString(data.name, 80)
         && optionalString(data, 'note', 300);
     }
 
     function isValidCategoryDoc(data, isCreate) {
-      return data.keys().hasOnly([
-          'id',
-          'name',
-          'type',
-          'iconKey',
-          'colorValue',
-          'createdAt'
-        ])
+      let allowedKeys = [
+        'id',
+        'name',
+        'type',
+        'iconKey',
+        'colorValue',
+        'createdAt'
+      ];
+      return hasAllowedKeys(isCreate, allowedKeys, allowedKeys, 12)
         && optionalString(data, 'id', 100)
         && isNonEmptyString(data.name, 20)
         && data.type in ['income', 'expense', 'transfer', 'debt', 'receivable']
@@ -243,29 +280,30 @@ service cloud.firestore {
     }
 
     function isValidRecurringDoc(data, isCreate) {
-      return data.keys().hasOnly([
-          'id',
-          'title',
-          'amount',
-          'notes',
-          'categoryId',
-          'type',
-          'dompetId',
-          'destinationDompetId',
-          'contactId',
-          'counterpartyName',
-          'frequency',
-          'intervalCount',
-          'startDate',
-          'nextRunDate',
-          'endDate',
-          'lastRunDate',
-          'isActive',
-          'generatedCount',
-          'skippedCount',
-          'lastSkipReason',
-          'createdAt'
-        ])
+      let allowedKeys = [
+        'id',
+        'title',
+        'amount',
+        'notes',
+        'categoryId',
+        'type',
+        'dompetId',
+        'destinationDompetId',
+        'contactId',
+        'counterpartyName',
+        'frequency',
+        'intervalCount',
+        'startDate',
+        'nextRunDate',
+        'endDate',
+        'lastRunDate',
+        'isActive',
+        'generatedCount',
+        'skippedCount',
+        'lastSkipReason',
+        'createdAt'
+      ];
+      return hasAllowedKeys(isCreate, allowedKeys, allowedKeys, 25)
         && optionalString(data, 'id', 100)
         && isNonEmptyString(data.title, 150)
         && isPositiveNumber(data.amount)
@@ -291,16 +329,17 @@ service cloud.firestore {
         && optionalDateValue(data, 'createdAt', isCreate);
     }
 
-    function isValidMissionGamificationDoc(data) {
-      return data.keys().hasOnly([
-          'weeklyAnchor',
-          'monthlyAnchor',
-          'streakCount',
-          'lastStreakDate',
-          'counters',
-          'claimedKeys',
-          'updatedAt'
-        ])
+    function isValidMissionGamificationDoc(data, isCreate) {
+      let allowedKeys = [
+        'weeklyAnchor',
+        'monthlyAnchor',
+        'streakCount',
+        'lastStreakDate',
+        'counters',
+        'claimedKeys',
+        'updatedAt'
+      ];
+      return hasAllowedKeys(isCreate, allowedKeys, allowedKeys, 15)
         && isNonEmptyString(data.weeklyAnchor, 20)
         && isNonEmptyString(data.monthlyAnchor, 20)
         && data.streakCount is int
@@ -309,18 +348,19 @@ service cloud.firestore {
         && optionalString(data, 'lastStreakDate', 20)
         && optionalMapMax(data, 'counters', 100)
         && optionalListMax(data, 'claimedKeys', 500)
-        && optionalDateValue(data, 'updatedAt', true);
+        && optionalDateValue(data, 'updatedAt', isCreate);
     }
 
     function isValidChatSessionDoc(data, isCreate) {
-      return data.keys().hasOnly([
-          'id',
-          'title',
-          'lastMessagePreview',
-          'messageCount',
-          'createdAt',
-          'updatedAt'
-        ])
+      let allowedKeys = [
+        'id',
+        'title',
+        'lastMessagePreview',
+        'messageCount',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasAllowedKeys(isCreate, allowedKeys, allowedKeys, 12)
         && optionalString(data, 'id', 100)
         && isNonEmptyString(data.title, 100)
         && isStringMax(data.lastMessagePreview, 200)
@@ -332,14 +372,15 @@ service cloud.firestore {
     }
 
     function isValidChatMessageDoc(data, isCreate) {
-      return data.keys().hasOnly([
-          'id',
-          'role',
-          'text',
-          'createdAt',
-          'pose',
-          'suggestedRoutes'
-        ])
+      let allowedKeys = [
+        'id',
+        'role',
+        'text',
+        'createdAt',
+        'pose',
+        'suggestedRoutes'
+      ];
+      return hasAllowedKeys(isCreate, allowedKeys, allowedKeys, 12)
         && optionalString(data, 'id', 100)
         && data.role in ['user', 'model']
         && isNonEmptyString(data.text, 10000)
@@ -378,7 +419,8 @@ service cloud.firestore {
 
       match /contacts/{contactId} {
         allow read, delete: if isOwner(userId);
-        allow create, update: if isOwner(userId) && isValidContactDoc(request.resource.data);
+        allow create: if isOwner(userId) && isValidContactDoc(request.resource.data, true);
+        allow update: if isOwner(userId) && isValidContactDoc(request.resource.data, false);
       }
 
       match /categories/{categoryId} {
@@ -395,9 +437,12 @@ service cloud.firestore {
 
       match /gamification/{docId} {
         allow read, delete: if isOwner(userId);
-        allow create, update: if isOwner(userId)
+        allow create: if isOwner(userId)
           && docId == 'missions'
-          && isValidMissionGamificationDoc(request.resource.data);
+          && isValidMissionGamificationDoc(request.resource.data, true);
+        allow update: if isOwner(userId)
+          && docId == 'missions'
+          && isValidMissionGamificationDoc(request.resource.data, false);
       }
 
       match /chat_sessions/{sessionId} {
