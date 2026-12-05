@@ -17,7 +17,7 @@ Teenancial adalah aplikasi manajemen keuangan Android berbasis Flutter dan Fireb
 - **Asisten AI "Tanya Feen" (Gemini API):** Chatbot finansial personal berbasis **Google Gemini API** yang membaca ringkasan konteks keuangan langsung (tanpa mengirim PII seperti email/UID), mendukung personalisasi status pendidikan/pekerjaan & gaya bahasa Feen, riwayat obrolan multi-sesi di Firestore, dan pintasan kontekstual dari Laporan, Target, dan Ruang Belajar.
 - **Dukungan Offline Tingkatan A & Observabilitas:** Banner status koneksi global, baca cepat dari cache Firestore saat offline, guard ramah untuk aksi tulis saat offline, auto-sync senyap saat kembali online, global error boundary, `AppLogger` terstruktur ber-sanitasi PII, serta integrasi **Firebase Crashlytics** untuk pemantauan error di APK rilis.
 
-## Kelompok Pura-Pura Galiat
+## Kelompok Pura-Pura Galiat (KOM C)
 
 1. El Fahreza Sufi - 241401042
 2. Pocut Qanitah Putroe Azizul - 241401105
