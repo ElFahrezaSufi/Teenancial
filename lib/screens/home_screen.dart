@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
@@ -19,12 +20,14 @@ import '../providers/target_provider.dart';
 import '../providers/transaction_provider.dart';
 import '../providers/user_provider.dart';
 import '../routes/app_router.dart';
+import '../services/app_update_service.dart';
 import '../services/connectivity_service.dart';
 import '../services/firestore_service.dart';
 import '../services/local_storage_service.dart';
 import '../theme/app_colors.dart';
 import '../utils/currency_formatter.dart';
 import '../utils/weekly_balance_forecaster.dart';
+import '../widgets/common/app_update_dialog.dart';
 import '../widgets/common/custom_card.dart';
 import '../widgets/common/skeleton.dart';
 import '../widgets/feen/feen_fab.dart';
@@ -100,6 +103,21 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _isSnappingFeen = false;
   String? _onboardingPromptShownForUid;
   bool _isShowingOnboardingSheet = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_checkForAppUpdateSilently());
+    });
+  }
+
+  Future<void> _checkForAppUpdateSilently() async {
+    if (!mounted || AppUpdateService.instance.hasAutoCheckedThisSession) return;
+    final release = await AppUpdateService.instance.checkForUpdate();
+    if (!mounted || release == null || _isShowingOnboardingSheet) return;
+    await showAppUpdateDialog(context, release, isAutoPrompt: true);
+  }
 
   Future<void> _handleRefresh() async {
     final userProvider = context.read<UserProvider>();

@@ -13,11 +13,13 @@ import '../providers/contact_provider.dart';
 import '../providers/mission_provider.dart';
 import '../providers/user_provider.dart';
 import '../routes/app_router.dart';
+import '../services/app_update_service.dart';
 import '../services/cloudinary_service.dart';
 import '../services/local_storage_service.dart';
 import '../services/notification_service.dart';
 import '../theme/app_colors.dart';
 import '../utils/error_mapper.dart';
+import '../widgets/common/app_update_dialog.dart';
 import '../widgets/common/custom_app_bar.dart';
 import '../widgets/common/custom_card.dart';
 import '../widgets/common/dialog_layout.dart';
@@ -660,60 +662,156 @@ class _ProfileScreenState extends State<ProfileScreen>
   }
 
   void _showAboutDialog() {
+    bool isCheckingUpdate = false;
     showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: appBarBg,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        insetPadding: appDialogInsetPadding,
-        contentPadding: appDialogContentPadding,
-        title: const Text(
-          'Tentang Aplikasi',
-          style: TextStyle(
-            color: primaryGreen,
-            fontFamily: 'Inter',
-            fontWeight: FontWeight.w800,
-            fontSize: 18,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: appBarBg,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
           ),
-        ),
-        content: AppDialogContent(
-          child: Text(
-            'Teenancial adalah aplikasi pencatat keuangan harian, target menabung, edukasi literasi finansial, dan asisten AI Tanya Feen.\n\nVersi ${AppConstants.appVersion}',
+          insetPadding: appDialogInsetPadding,
+          contentPadding: appDialogContentPadding,
+          title: const Text(
+            'Tentang Aplikasi',
             style: TextStyle(
-              color: primaryGreen.withValues(alpha: 0.85),
+              color: primaryGreen,
               fontFamily: 'Inter',
-              fontSize: 13,
-              height: 1.5,
+              fontWeight: FontWeight.w800,
+              fontSize: 18,
             ),
           ),
+          content: AppDialogContent(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Teenancial adalah aplikasi pencatat keuangan harian, target menabung, edukasi literasi finansial, dan asisten AI Tanya Feen.\n\nVersi ${AppConstants.appVersion}',
+                  style: TextStyle(
+                    color: primaryGreen.withValues(alpha: 0.85),
+                    fontFamily: 'Inter',
+                    fontSize: 13,
+                    height: 1.5,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                OutlinedButton.icon(
+                  onPressed: isCheckingUpdate
+                      ? null
+                      : () async {
+                          setDialogState(() => isCheckingUpdate = true);
+                          try {
+                            final release = await AppUpdateService.instance
+                                .checkForUpdate(
+                              ignoreDismissed: true,
+                              forceCheck: true,
+                            );
+                            if (!ctx.mounted) return;
+                            Navigator.of(ctx).pop();
+                            if (!mounted) return;
+                            if (release != null) {
+                              await showAppUpdateDialog(
+                                context,
+                                release,
+                                isAutoPrompt: false,
+                              );
+                            } else {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Aplikasi sudah menggunakan versi terbaru (v${AppConstants.appVersion}).',
+                                  ),
+                                  backgroundColor: primaryGreen,
+                                ),
+                              );
+                            }
+                          } catch (e) {
+                            if (ctx.mounted) {
+                              setDialogState(() => isCheckingUpdate = false);
+                            }
+                            if (!mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  ErrorMapper.message(
+                                    e,
+                                    fallback:
+                                        'Gagal memeriksa pembaruan. Coba lagi nanti.',
+                                  ),
+                                ),
+                                backgroundColor: Colors.redAccent,
+                              ),
+                            );
+                          }
+                        },
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: primaryGreen,
+                    side: const BorderSide(color: primaryGreen, width: 1.4),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(100),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                  ),
+                  icon: isCheckingUpdate
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            color: primaryGreen,
+                            strokeWidth: 2,
+                          ),
+                        )
+                      : const Icon(Icons.system_update_rounded, size: 18),
+                  label: Text(
+                    isCheckingUpdate
+                        ? 'Memeriksa pembaruan...'
+                        : 'Cek Pembaruan',
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: isCheckingUpdate
+                  ? null
+                  : () {
+                      Navigator.of(ctx).pop();
+                      _showPrivacyPolicyDialog();
+                    },
+              child: const Text(
+                'Kebijakan Privasi',
+                style: TextStyle(
+                  color: primaryGreen,
+                  fontFamily: 'Inter',
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: primaryGreen,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(100),
+                ),
+              ),
+              onPressed:
+                  isCheckingUpdate ? null : () => Navigator.of(ctx).pop(),
+              child: const Text('Tutup'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.of(ctx).pop();
-              _showPrivacyPolicyDialog();
-            },
-            child: const Text(
-              'Kebijakan Privasi',
-              style: TextStyle(
-                color: primaryGreen,
-                fontFamily: 'Inter',
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: primaryGreen,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(100),
-              ),
-            ),
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Tutup'),
-          ),
-        ],
       ),
     );
   }

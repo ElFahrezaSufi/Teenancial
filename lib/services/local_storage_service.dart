@@ -116,4 +116,21 @@ class LocalStorageService {
       }
     } catch (_) {}
   }
+
+  String? get dismissedUpdateVersion =>
+      _prefs?.getString(AppConstants.prefDismissedUpdateVersion);
+
+  Future<void> setDismissedUpdateVersion(String? version) async {
+    try {
+      final prefs = _prefs ??= await SharedPreferences.getInstance();
+      if (version == null || version.trim().isEmpty) {
+        await prefs.remove(AppConstants.prefDismissedUpdateVersion);
+      } else {
+        await prefs.setString(
+          AppConstants.prefDismissedUpdateVersion,
+          version.trim(),
+        );
+      }
+    } catch (_) {}
+  }
 }

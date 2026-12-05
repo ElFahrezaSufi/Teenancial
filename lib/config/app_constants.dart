@@ -7,6 +7,14 @@ class AppConstants {
     defaultValue: '1.0.0',
   );
 
+  // GitHub Releases Update Checker
+  static const String githubOwner = 'ElFahrezaSufi';
+  static const String githubRepo = 'Teenancial';
+  static const String githubLatestReleaseApiUrl =
+      'https://api.github.com/repos/$githubOwner/$githubRepo/releases/latest';
+  static const String githubReleasesPageUrl =
+      'https://github.com/$githubOwner/$githubRepo/releases';
+
   // Cloudinary Configuration
   static const String cloudinaryCloudName = 'vsgjbngi';
   static const String cloudinaryUploadPreset = 'Teenancial';
@@ -24,6 +32,7 @@ class AppConstants {
       'initial_balance_onboarding_done_';
   static const String prefInitialBalanceOnboardingPendingSyncPrefix =
       'initial_balance_onboarding_pending_sync_';
+  static const String prefDismissedUpdateVersion = 'dismissed_update_version';
 
   // Firestore Collection Names
   static const String usersCollection = 'users';
