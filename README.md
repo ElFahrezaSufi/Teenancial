@@ -15,13 +15,25 @@ Teenancial adalah aplikasi manajemen keuangan Android berbasis Flutter dan Fireb
 - **Notifikasi & Pengingat Lokal:** Pengingat jatuh tempo pinjaman terjadwal (H-1 dan Hari-H pukul 09.00), notifikasi instan transaksi pinjaman, serta pengingat harian pencatatan transaksi & misi Feen.
 - **Ruang Belajar, Gamifikasi Misi & XP, & Lemari Feen:** Materi edukasi literasi finansial & kuis berbasis Firestore, sistem Misi Harian/Mingguan/Bulanan/Sekali Selesai, *streak* harian, kenaikan Level/XP, dan kustomisasi aksesoris serta bingkai avatar di **Lemari Feen**.
 - **Asisten AI "Tanya Feen" (Gemini API):** Chatbot finansial personal berbasis **Google Gemini API** yang membaca ringkasan konteks keuangan langsung (tanpa mengirim PII seperti email/UID), mendukung personalisasi status pendidikan/pekerjaan & gaya bahasa Feen, riwayat obrolan multi-sesi di Firestore, dan pintasan kontekstual dari Laporan, Target, dan Ruang Belajar.
-- **Dukungan Offline Tingkatan A & Observabilitas:** Banner status koneksi global, baca cepat dari cache Firestore saat offline, guard ramah untuk aksi tulis saat offline, auto-sync senyap saat kembali online, global error boundary, `AppLogger` terstruktur ber-sanitasi PII, serta integrasi **Firebase Crashlytics** untuk pemantauan error di APK rilis.
+- **Mode Offline (*Read-Only Cache*) & Observabilitas:** Banner status koneksi global, baca cepat dari cache lokal Firestore saat offline, pengamanan ramah untuk aksi tulis saat offline, sinkronisasi otomatis saat kembali online, global error boundary, `AppLogger` terstruktur ber-sanitasi PII, serta integrasi **Firebase Crashlytics** untuk pemantauan error di APK rilis.
+- **Cek Pembaruan & Transparansi Privasi:** Pemeriksaan pembaruan aplikasi otomatis (senyap 1x per sesi saat online) maupun manual lewat **Akun -> Tentang Teenancial -> Cek Pembaruan** langsung dari **GitHub Releases** dengan tautan unduh APK satu klik, serta ringkasan **Kebijakan Privasi** yang mudah diakses di halaman Akun.
 
 ## Kelompok Pura-Pura Galiat (KOM C)
 
 1. El Fahreza Sufi - 241401042
 2. Pocut Qanitah Putroe Azizul - 241401105
 3. Valmai Imtiyaz - 241401135
+
+---
+
+## Unduh Aplikasi (Android)
+
+Ingin langsung mencoba Teenancial di perangkat Android tanpa melakukan build dari kode sumber?
+
+1. Buka halaman rilis terbaru: [Teenancial Latest Release](https://github.com/ElFahrezaSufi/Teenancial/releases/latest).
+2. Unduh file `Teenancial-vX.Y.Z.apk` pada bagian **Assets** (minimal **Android 7.0 / API 24**).
+3. Buka file `.apk` di perangkat Android dan izinkan pemasangan dari sumber ini bila diminta.
+4. *(Untuk pembaruan berikutnya)* Pengguna versi `v1.0.1` ke atas otomatis mendapatkan notifikasi dialog **Pembaruan Tersedia** di dalam aplikasi saat rilis baru terbit, atau dapat memeriksa manual melalui **Akun -> Tentang Teenancial -> Cek Pembaruan**.
 
 ---
 
@@ -57,7 +69,7 @@ Teenancial/
 |   |-- repositories/           # Akses Firestore, Auth, dan Cloudinary
 |   |-- routes/                 # Konfigurasi GoRouter & auth guard
 |   |-- screens/                # Halaman aplikasi
-|   |-- services/               # Firestore, Connectivity, Gemini, Cloudinary, Notifikasi
+|   |-- services/               # Firestore, Connectivity, Gemini, Cloudinary, Notifikasi, Update
 |   |-- theme/                  # Palet warna & tipografi Teenancial
 |   |-- utils/                  # Formatter, kalkulator, logger, error mapper, ekspor
 |   `-- widgets/                # Komponen UI reusable
@@ -154,6 +166,7 @@ Buka **GitHub Repo -> Settings -> Secrets and variables -> Actions -> New reposi
 - Deploy `firestore.rules` ke Firebase melalui CLI (`firebase deploy --only firestore:rules`) atau tempel langsung di **Firebase Console -> Firestore Database -> Rules -> Publish**.
 - Aktifkan **Firebase Crashlytics** sekali klik di **Firebase Console -> Build -> Crashlytics -> Enable Crashlytics** agar laporan crash dari APK rilis terkumpul otomatis.
 - Di **Cloudinary Dashboard -> Settings -> Upload -> Upload presets (`Teenancial`)**, aktifkan pembatasan format (`jpg,jpeg,png,webp`), ukuran maksimum (`5 MB`), dan folder tujuan khusus (mis. `teenancial`).
+- *(Jika membatasi API key Firebase di Google Cloud Console)* Pastikan `Browser key` mengizinkan `https://<project-id>.firebaseapp.com/*` pada *Website restrictions* agar tautan **Verifikasi Email** dan **Reset Password** Firebase Auth berjalan lancar.
 
 #### 5. Memicu Rilis APK ke GitHub Releases
 - **Otomatis lewat Git Tag (direkomendasikan):**
