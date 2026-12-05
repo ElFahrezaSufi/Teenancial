@@ -232,11 +232,13 @@ class _HomeScreenState extends State<HomeScreen> {
         userLevel: userProvider.level,
         feenEquipped: userProvider.feenEquipped,
         onAskFeen: () {
+          final String initialPrompt = forecast.isProjectedDeficit
+              ? 'Saldo sekarang ${Formatters.rupiah(forecast.currentBalance)}, tapi perkiraan 7 hari ke depan saldoku berpotensi habis (kekurangan sekitar ${Formatters.rupiah(forecast.projectedDeficit)}). Menurutmu gimana dan apa yang perlu kujaga minggu ini?'
+              : 'Perkiraan saldoku minggu depan sekitar ${Formatters.rupiah(forecast.projectedBalance)} dari saldo sekarang ${Formatters.rupiah(forecast.currentBalance)}. Menurutmu gimana dan apa yang perlu kujaga minggu ini?';
           context.push(
             AppRoutes.tanyaFeen,
             extra: TanyaFeenArgs(
-              initialPrompt:
-                  'Perkiraan saldoku minggu depan sekitar ${Formatters.rupiah(forecast.projectedBalance)} dari saldo sekarang ${Formatters.rupiah(forecast.currentBalance)}. Menurutmu gimana dan apa yang perlu kujaga minggu ini?',
+              initialPrompt: initialPrompt,
               startNewSession: true,
             ),
           );
@@ -538,6 +540,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                 TotalSaldoCard(
                                   totalSaldoReal: totalSaldoReal,
                                   perkiraanMingguanReal: perkiraanMingguanReal,
+                                  isProjectedDeficit:
+                                      weeklyForecast.isProjectedDeficit,
                                   xpProgress: xpProgress,
                                   currentXP: currentXP,
                                   maxXP: maxXP,

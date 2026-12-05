@@ -599,6 +599,8 @@ void main() {
           scheduledRecurringIncome: 150000,
           scheduledRecurringExpense: 50000,
           scheduledRecurringCount: 2,
+          scheduledRecurringIncomeCount: 1,
+          scheduledRecurringExpenseCount: 1,
           estimatedDailyExpense: 20000,
           estimatedWeeklyNonRecurringExpense: 140000,
           lookbackDays: 14,
@@ -628,7 +630,71 @@ void main() {
         expect(tester.takeException(), isNull);
         expect(find.text('Perkiraan Minggu Depan'), findsOneWidget);
         expect(find.text('Rp 460.000'), findsOneWidget);
+        expect(find.text('Pemasukan berulang (7 hari)'), findsOneWidget);
+        expect(find.text('Pengeluaran berulang (7 hari)'), findsOneWidget);
+        expect(find.text('Estimasi pengeluaran harian (7 hari)'), findsOneWidget);
+        expect(
+          find.text('Dari 1 jadwal Transaksi Berulang aktif'),
+          findsNWidgets(2),
+        );
+        expect(find.textContaining('non-rutin'), findsNothing);
         expect(find.text('Tanya Feen soal proyeksi ini'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'WeeklyForecastSheet menampilkan Rp 0 dan peringatan defisit tanpa saldo minus di layar 320x640 font 1.25x',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(320, 640);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        const deficitForecast = WeeklyBalanceForecast(
+          currentBalance: 100000,
+          scheduledRecurringIncome: 0,
+          scheduledRecurringExpense: 0,
+          scheduledRecurringCount: 0,
+          estimatedDailyExpense: 35714,
+          estimatedWeeklyNonRecurringExpense: 250000,
+          lookbackDays: 7,
+          projectedBalance: 0,
+          projectedDeficit: 150000,
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                textScaler: const TextScaler.linear(1.25),
+              ),
+              child: child!,
+            ),
+            home: Scaffold(
+              body: WeeklyForecastSheet(
+                forecast: deficitForecast,
+                userLevel: 3,
+                feenEquipped: const {},
+                onAskFeen: () {},
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(find.text('Potensi habis'), findsOneWidget);
+        expect(
+          find.textContaining('potensi kekurangan sekitar Rp 150.000'),
+          findsOneWidget,
+        );
+        expect(
+          find.text('Atur di Transaksi Berulang agar ikut terhitung'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('-Rp 150.000'), findsNothing);
       },
     );
 

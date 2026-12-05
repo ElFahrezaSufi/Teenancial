@@ -240,8 +240,11 @@ class FeenContextBuilder {
     );
     buf.writeln('\n[DOMPET]');
     buf.writeln('Total saldo seluruh dompet: ${Formatters.rupiah(totalSaldo)}');
+    final String forecastDeficitNote = weeklyForecast.isProjectedDeficit
+        ? ', berpotensi habis sebelum 7 hari dengan kekurangan sekitar ${Formatters.rupiah(weeklyForecast.projectedDeficit)}'
+        : '';
     buf.writeln(
-      'Perkiraan saldo 7 hari ke depan: ${Formatters.rupiah(weeklyForecast.projectedBalance)} (jadwal rutin 7 hari: ${weeklyForecast.scheduledNet >= 0 ? '+' : '-'}${Formatters.rupiah(weeklyForecast.scheduledNet.abs())}, estimasi pengeluaran harian 7 hari: ${Formatters.rupiah(weeklyForecast.estimatedWeeklyNonRecurringExpense)})',
+      'Perkiraan saldo 7 hari ke depan: ${Formatters.rupiah(weeklyForecast.projectedBalance)}$forecastDeficitNote (pemasukan berulang 7 hari: +${Formatters.rupiah(weeklyForecast.scheduledRecurringIncome)}, pengeluaran berulang 7 hari: -${Formatters.rupiah(weeklyForecast.scheduledRecurringExpense)}, estimasi pengeluaran harian 7 hari: -${Formatters.rupiah(weeklyForecast.estimatedWeeklyNonRecurringExpense)})',
     );
     if (snapshot.dompets.isEmpty) {
       buf.writeln('- Belum ada dompet terdaftar.');

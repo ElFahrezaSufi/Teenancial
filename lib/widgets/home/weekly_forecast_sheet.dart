@@ -22,16 +22,38 @@ class WeeklyForecastSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool isProjectedNegative = forecast.projectedBalance < 0;
-    final double netChange = forecast.netChange;
-    final String netChangeLabel = netChange > 0
-        ? '+${Formatters.rupiah(netChange)}'
-        : (netChange < 0
-            ? '-${Formatters.rupiah(netChange.abs())}'
-            : 'Stabil (Rp 0)');
-    final Color netColor = netChange > 0
-        ? primaryGreen
-        : (netChange < 0 ? const Color(0xFFC62828) : primaryGreen);
+    final double displayProjectedBalance =
+        forecast.projectedBalance < 0 ? 0.0 : forecast.projectedBalance;
+    final double effectiveDeficit = forecast.projectedDeficit > 0
+        ? forecast.projectedDeficit
+        : (forecast.projectedBalance < 0
+            ? forecast.projectedBalance.abs()
+            : 0.0);
+    final bool isProjectedDeficit = effectiveDeficit > 0;
+    final double netChange = displayProjectedBalance - forecast.currentBalance;
+    final String netChangeLabel = isProjectedDeficit
+        ? 'Potensi habis'
+        : (netChange > 0
+            ? '+${Formatters.rupiah(netChange)}'
+            : (netChange < 0
+                ? '-${Formatters.rupiah(netChange.abs())}'
+                : 'Stabil (Rp 0)'));
+    final Color netColor = isProjectedDeficit || netChange < 0
+        ? const Color(0xFFC62828)
+        : primaryGreen;
+
+    final String recurringIncomeSubtitle = forecast.scheduledRecurringIncome > 0
+        ? (forecast.scheduledRecurringIncomeCount > 0
+            ? 'Dari ${forecast.scheduledRecurringIncomeCount} jadwal Transaksi Berulang aktif'
+            : 'Dari jadwal Transaksi Berulang aktif')
+        : 'Atur di Transaksi Berulang agar ikut terhitung';
+
+    final String recurringExpenseSubtitle =
+        forecast.scheduledRecurringExpense > 0
+            ? (forecast.scheduledRecurringExpenseCount > 0
+                ? 'Dari ${forecast.scheduledRecurringExpenseCount} jadwal Transaksi Berulang aktif'
+                : 'Dari jadwal Transaksi Berulang aktif')
+            : 'Belum ada jadwal di Transaksi Berulang';
 
     return Container(
       margin: const EdgeInsets.only(top: 2),
@@ -69,7 +91,7 @@ class WeeklyForecastSheet extends StatelessWidget {
                     children: [
                       FeenAvatar(
                         level: userLevel,
-                        pose: isProjectedNegative
+                        pose: isProjectedDeficit
                             ? FeenPose.alert
                             : FeenPose.normal,
                         equipped: feenEquipped,
@@ -132,9 +154,9 @@ class WeeklyForecastSheet extends StatelessWidget {
                                 fit: BoxFit.scaleDown,
                                 alignment: Alignment.centerLeft,
                                 child: Text(
-                                  Formatters.rupiah(forecast.projectedBalance),
+                                  Formatters.rupiah(displayProjectedBalance),
                                   style: TextStyle(
-                                    color: isProjectedNegative
+                                    color: isProjectedDeficit
                                         ? const Color(0xFFC62828)
                                         : primaryGreen,
                                     fontSize: 22,
@@ -169,6 +191,49 @@ class WeeklyForecastSheet extends StatelessWidget {
                       ],
                     ),
                   ),
+                  if (isProjectedDeficit) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFEBEE),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: const Color(0xFFEF9A9A),
+                          width: 1,
+                        ),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Padding(
+                            padding: EdgeInsets.only(top: 1),
+                            child: Icon(
+                              Icons.warning_amber_rounded,
+                              size: 16,
+                              color: Color(0xFFC62828),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Dengan laju pengeluaran saat ini, saldo diperkirakan habis sebelum 7 hari (potensi kekurangan sekitar ${Formatters.rupiah(effectiveDeficit)}).',
+                              style: const TextStyle(
+                                color: Color(0xFFB71C1C),
+                                fontSize: 11.5,
+                                fontFamily: 'Inter',
+                                fontWeight: FontWeight.w600,
+                                height: 1.4,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 16),
                   _ForecastBreakdownRow(
                     label: 'Saldo saat ini',
@@ -178,16 +243,21 @@ class WeeklyForecastSheet extends StatelessWidget {
                   ),
                   const Divider(height: 18),
                   _ForecastBreakdownRow(
-                    label: 'Jadwal rutin 7 hari ke depan',
-                    subtitle: forecast.scheduledRecurringCount > 0
-                        ? '${forecast.scheduledRecurringCount} jadwal transaksi berulang aktif'
-                        : 'Belum ada jadwal berulang dalam 7 hari',
-                    valueText: forecast.scheduledNet > 0
-                        ? '+${Formatters.rupiah(forecast.scheduledNet)}'
-                        : (forecast.scheduledNet < 0
-                            ? '-${Formatters.rupiah(forecast.scheduledNet.abs())}'
-                            : 'Rp 0'),
-                    valueColor: forecast.scheduledNet < 0
+                    label: 'Pemasukan berulang (7 hari)',
+                    subtitle: recurringIncomeSubtitle,
+                    valueText: forecast.scheduledRecurringIncome > 0
+                        ? '+${Formatters.rupiah(forecast.scheduledRecurringIncome)}'
+                        : 'Rp 0',
+                    valueColor: primaryGreen,
+                  ),
+                  const Divider(height: 18),
+                  _ForecastBreakdownRow(
+                    label: 'Pengeluaran berulang (7 hari)',
+                    subtitle: recurringExpenseSubtitle,
+                    valueText: forecast.scheduledRecurringExpense > 0
+                        ? '-${Formatters.rupiah(forecast.scheduledRecurringExpense)}'
+                        : 'Rp 0',
+                    valueColor: forecast.scheduledRecurringExpense > 0
                         ? const Color(0xFFC62828)
                         : primaryGreen,
                   ),
@@ -196,7 +266,7 @@ class WeeklyForecastSheet extends StatelessWidget {
                     label: 'Estimasi pengeluaran harian (7 hari)',
                     subtitle: forecast.estimatedDailyExpense > 0
                         ? 'Rata-rata ${Formatters.rupiah(forecast.estimatedDailyExpense)}/hari (${forecast.lookbackDays} hari terakhir)'
-                        : 'Belum ada riwayat pengeluaran non-rutin',
+                        : 'Belum ada riwayat pengeluaran harian',
                     valueText: forecast.estimatedWeeklyNonRecurringExpense > 0
                         ? '-${Formatters.rupiah(forecast.estimatedWeeklyNonRecurringExpense)}'
                         : 'Rp 0',
@@ -206,7 +276,7 @@ class WeeklyForecastSheet extends StatelessWidget {
                   ),
                   const SizedBox(height: 14),
                   Text(
-                    'Perhitungan ini bersifat proyeksi lokal berdasarkan jadwal berulang aktif dan kebiasaan pengeluaran 30 hari terakhir (tidak termasuk transfer antar-dompet dan hutang/piutang).',
+                    'Perhitungan ini bersifat proyeksi lokal berdasarkan jadwal Transaksi Berulang aktif dan rata-rata pengeluaran harian 30 hari terakhir (tidak termasuk transfer antar-dompet dan hutang/piutang).',
                     style: TextStyle(
                       color: primaryGreen.withValues(alpha: 0.68),
                       fontSize: 11,
@@ -295,13 +365,21 @@ class _ForecastBreakdownRow extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 12),
-        Text(
-          valueText,
-          style: TextStyle(
-            color: valueColor,
-            fontSize: 13,
-            fontFamily: 'Inter',
-            fontWeight: FontWeight.w800,
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 130),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerRight,
+            child: Text(
+              valueText,
+              maxLines: 1,
+              style: TextStyle(
+                color: valueColor,
+                fontSize: 13,
+                fontFamily: 'Inter',
+                fontWeight: FontWeight.w800,
+              ),
+            ),
           ),
         ),
       ],

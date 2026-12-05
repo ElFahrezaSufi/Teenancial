@@ -318,5 +318,38 @@ void main() {
         expect(find.text('Rp 99.999.999.999'), findsNWidgets(2));
       },
     );
+
+    testWidgets(
+      'mode defisit menampilkan Rp 0 dengan ikon peringatan tanpa overflow di layar sempit',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SizedBox(
+                width: 320,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: TotalSaldoCard(
+                    totalSaldoReal: 100000,
+                    perkiraanMingguanReal: 0,
+                    isProjectedDeficit: true,
+                    xpProgress: 0.5,
+                    currentXP: 50,
+                    maxXP: 100,
+                    level: 2,
+                    formatRupiah: Formatters.rupiah,
+                    onTap: () {},
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        expect(tester.takeException(), isNull);
+        expect(find.text('Rp 0'), findsOneWidget);
+        expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);
+      },
+    );
   });
 }

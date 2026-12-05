@@ -5,30 +5,40 @@ import 'report_calculator.dart';
 
 /// Hasil proyeksi saldo deterministik untuk 7 hari ke depan berdasarkan
 /// saldo saat ini, jadwal transaksi berulang aktif, dan rata-rata pengeluaran
-/// harian non-berulang hingga 30 hari terakhir.
+/// harian (di luar transaksi hasil jadwal berulang) hingga 30 hari terakhir.
 class WeeklyBalanceForecast {
   final double currentBalance;
   final double scheduledRecurringIncome;
   final double scheduledRecurringExpense;
   final int scheduledRecurringCount;
+  final int scheduledRecurringIncomeCount;
+  final int scheduledRecurringExpenseCount;
   final double estimatedDailyExpense;
   final double estimatedWeeklyNonRecurringExpense;
   final int lookbackDays;
   final double projectedBalance;
+  final double projectedDeficit;
 
   const WeeklyBalanceForecast({
     required this.currentBalance,
     required this.scheduledRecurringIncome,
     required this.scheduledRecurringExpense,
     required this.scheduledRecurringCount,
+    this.scheduledRecurringIncomeCount = 0,
+    this.scheduledRecurringExpenseCount = 0,
     required this.estimatedDailyExpense,
     required this.estimatedWeeklyNonRecurringExpense,
     required this.lookbackDays,
     required this.projectedBalance,
+    this.projectedDeficit = 0.0,
   });
 
   double get scheduledNet =>
       scheduledRecurringIncome - scheduledRecurringExpense;
+
+  double get rawProjectedBalance => projectedBalance - projectedDeficit;
+
+  bool get isProjectedDeficit => projectedDeficit > 0;
 
   double get netChange => projectedBalance - currentBalance;
 
@@ -40,6 +50,7 @@ class WeeklyBalanceForecaster {
   const WeeklyBalanceForecaster._();
 
   static const int forecastHorizonDays = 7;
+  static const int minLookbackDays = 7;
   static const int maxLookbackDays = 30;
 
   static WeeklyBalanceForecast forecast({
@@ -58,6 +69,8 @@ class WeeklyBalanceForecaster {
     double recurringIncome = 0.0;
     double recurringExpense = 0.0;
     int recurringOccurrences = 0;
+    int recurringIncomeSchedules = 0;
+    int recurringExpenseSchedules = 0;
 
     for (final item in recurringItems) {
       if (!item.isActive || item.isCompleted || item.amount <= 0) continue;
@@ -79,14 +92,17 @@ class WeeklyBalanceForecaster {
       }).toList();
 
       if (upcomingDates.isEmpty) continue;
-      recurringOccurrences += upcomingDates.length;
       final totalForSchedule = item.amount * upcomingDates.length;
 
       if (item.type == TransactionType.income) {
         recurringIncome += totalForSchedule;
+        recurringOccurrences += upcomingDates.length;
+        recurringIncomeSchedules += 1;
       } else if (item.type == TransactionType.expense ||
           item.type == TransactionType.transfer) {
         recurringExpense += totalForSchedule;
+        recurringOccurrences += upcomingDates.length;
+        recurringExpenseSchedules += 1;
       }
     }
 
@@ -127,7 +143,7 @@ class WeeklyBalanceForecaster {
           : earliestRelevantDate;
       lookbackDays =
           (DateHelper.daysBetween(clampedStart, today) + 1).clamp(
-        1,
+        minLookbackDays,
         maxLookbackDays,
       );
       estimatedDaily = totalNonRecurringExpense / lookbackDays;
@@ -135,21 +151,26 @@ class WeeklyBalanceForecaster {
           (estimatedDaily * forecastHorizonDays).roundToDouble();
     }
 
-    final projected = (currentBalance +
+    final rawProjected = (currentBalance +
             recurringIncome -
             recurringExpense -
             estimatedWeekly)
         .roundToDouble();
+    final projected = rawProjected <= 0 ? 0.0 : rawProjected;
+    final deficit = rawProjected < 0 ? (-rawProjected) : 0.0;
 
     return WeeklyBalanceForecast(
       currentBalance: currentBalance,
       scheduledRecurringIncome: recurringIncome,
       scheduledRecurringExpense: recurringExpense,
       scheduledRecurringCount: recurringOccurrences,
+      scheduledRecurringIncomeCount: recurringIncomeSchedules,
+      scheduledRecurringExpenseCount: recurringExpenseSchedules,
       estimatedDailyExpense: estimatedDaily,
       estimatedWeeklyNonRecurringExpense: estimatedWeekly,
       lookbackDays: lookbackDays,
       projectedBalance: projected,
+      projectedDeficit: deficit,
     );
   }
 }

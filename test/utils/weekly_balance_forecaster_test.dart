@@ -124,13 +124,107 @@ void main() {
         expect(result.scheduledRecurringIncome, 150000);
         expect(result.scheduledRecurringExpense, 50000);
         expect(result.scheduledRecurringCount, 2);
+        expect(result.scheduledRecurringIncomeCount, 1);
+        expect(result.scheduledRecurringExpenseCount, 1);
         expect(result.lookbackDays, 10);
         expect(result.estimatedDailyExpense, closeTo(10000, 0.01));
         expect(result.estimatedWeeklyNonRecurringExpense, 70000);
         // 300.000 + 150.000 - 50.000 - 70.000 = 330.000
         expect(result.projectedBalance, 330000);
+        expect(result.projectedDeficit, 0);
+        expect(result.isProjectedDeficit, isFalse);
         expect(result.netChange, 30000);
         expect(result.hasProjectionData, isTrue);
+      },
+    );
+
+    test(
+      'proyeksi tidak pernah minus dan mencatat projectedDeficit saat pengeluaran melebihi saldo',
+      () {
+        // 10 hari riwayat, total pengeluaran Rp 400.000 -> Rp 40.000/hari -> 7 hari = Rp 280.000
+        final txs = <TransactionModel>[
+          TransactionModel(
+            id: 't1',
+            title: 'Belanja',
+            amount: 400000,
+            date: DateTime(2026, 11, 11),
+            categoryId: 'c3',
+            type: TransactionType.expense,
+            dompetId: 'd1',
+          ),
+        ];
+
+        final result = WeeklyBalanceForecaster.forecast(
+          currentBalance: 100000,
+          transactions: txs,
+          now: today,
+        );
+
+        // Raw: 100.000 - 280.000 = -180.000 -> clamped ke Rp 0, defisit Rp 180.000
+        expect(result.projectedBalance, 0);
+        expect(result.projectedDeficit, 180000);
+        expect(result.rawProjectedBalance, -180000);
+        expect(result.isProjectedDeficit, isTrue);
+      },
+    );
+
+    test(
+      'akun baru berumur 1 hari memakai jendela pembagi minimal 7 hari agar tidak meledak 7x lipat',
+      () {
+        final txs = <TransactionModel>[
+          TransactionModel(
+            id: 't_day1',
+            title: 'Makan Siang',
+            amount: 50000,
+            date: today,
+            categoryId: 'c3',
+            type: TransactionType.expense,
+            dompetId: 'd1',
+          ),
+        ];
+
+        final result = WeeklyBalanceForecaster.forecast(
+          currentBalance: 100000,
+          transactions: txs,
+          now: today,
+        );
+
+        expect(result.lookbackDays, 7);
+        expect(result.estimatedWeeklyNonRecurringExpense, 50000);
+        expect(result.projectedBalance, 50000);
+        expect(result.projectedDeficit, 0);
+        expect(result.isProjectedDeficit, isFalse);
+      },
+    );
+
+    test(
+      'jadwal harian yang jatuh tempo beberapa kali tetap dihitung 1 jadwal berulang aktif',
+      () {
+        final recurring = <RecurringModel>[
+          RecurringModel(
+            id: 'r_daily',
+            title: 'Uang Transport Harian',
+            amount: 10000,
+            categoryId: 'c4',
+            type: TransactionType.expense,
+            dompetId: 'd1',
+            frequency: RecurrenceFrequency.daily,
+            startDate: today,
+            nextRunDate: today,
+          ),
+        ];
+
+        final result = WeeklyBalanceForecaster.forecast(
+          currentBalance: 200000,
+          transactions: const [],
+          recurringItems: recurring,
+          now: today,
+        );
+
+        expect(result.scheduledRecurringExpenseCount, 1);
+        expect(result.scheduledRecurringIncomeCount, 0);
+        expect(result.scheduledRecurringCount, greaterThan(1));
+        expect(result.scheduledRecurringExpense, 10000 * result.scheduledRecurringCount);
       },
     );
   });

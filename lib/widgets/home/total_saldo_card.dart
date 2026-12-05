@@ -6,6 +6,7 @@ import '../common/custom_card.dart';
 class TotalSaldoCard extends StatelessWidget {
   final double totalSaldoReal;
   final double perkiraanMingguanReal;
+  final bool isProjectedDeficit;
   final double xpProgress;
   final int currentXP;
   final int maxXP;
@@ -17,6 +18,7 @@ class TotalSaldoCard extends StatelessWidget {
     super.key,
     required this.totalSaldoReal,
     required this.perkiraanMingguanReal,
+    this.isProjectedDeficit = false,
     required this.xpProgress,
     required this.currentXP,
     required this.maxXP,
@@ -97,15 +99,30 @@ class TotalSaldoCard extends StatelessWidget {
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerRight,
-                      child: Text(
-                        formatRupiah(perkiraanMingguanReal),
-                        maxLines: 1,
-                        style: const TextStyle(
-                          color: iconLightGreen,
-                          fontSize: 12,
-                          fontFamily: 'Inter',
-                          fontWeight: FontWeight.w700,
-                        ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (isProjectedDeficit) ...[
+                            const Icon(
+                              Icons.warning_amber_rounded,
+                              size: 14,
+                              color: Color(0xFFFFE082),
+                            ),
+                            const SizedBox(width: 4),
+                          ],
+                          Text(
+                            formatRupiah(perkiraanMingguanReal),
+                            maxLines: 1,
+                            style: TextStyle(
+                              color: isProjectedDeficit
+                                  ? const Color(0xFFFFE082)
+                                  : iconLightGreen,
+                              fontSize: 12,
+                              fontFamily: 'Inter',
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
