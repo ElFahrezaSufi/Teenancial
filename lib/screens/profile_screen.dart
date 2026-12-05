@@ -834,72 +834,73 @@ class _ProfileScreenState extends State<ProfileScreen>
           ),
         ),
         content: AppDialogContent(
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  '1. Data yang Disimpan',
-                  style: TextStyle(
-                    color: primaryGreen,
-                    fontFamily: 'Inter',
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13,
-                  ),
+          maxHeight: (MediaQuery.sizeOf(ctx).height * 0.65)
+              .clamp(420.0, 540.0)
+              .toDouble(),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                '1. Data yang Disimpan',
+                style: TextStyle(
+                  color: primaryGreen,
+                  fontFamily: 'Inter',
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  'Teenancial menyimpan nama, email, foto profil opsional, status pendidikan/pekerjaan opsional, serta catatan keuangan pribadimu (dompet, transaksi, pinjaman, target, kontak, kategori, jadwal berulang, progres belajar, misi/XP, dan riwayat chat Tanya Feen) secara privat di Cloud Firestore milik akunmu.',
-                  style: TextStyle(
-                    color: primaryGreen.withValues(alpha: 0.85),
-                    fontFamily: 'Inter',
-                    fontSize: 12.5,
-                    height: 1.5,
-                  ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Teenancial menyimpan nama, email, foto profil opsional, status pendidikan/pekerjaan opsional, serta catatan keuangan pribadimu (dompet, transaksi, pinjaman, target, kontak, kategori, jadwal berulang, progres belajar, misi/XP, dan riwayat chat Tanya Feen) secara privat di Cloud Firestore milik akunmu.',
+                style: TextStyle(
+                  color: primaryGreen.withValues(alpha: 0.85),
+                  fontFamily: 'Inter',
+                  fontSize: 12.5,
+                  height: 1.5,
                 ),
-                const SizedBox(height: 12),
-                const Text(
-                  '2. Penggunaan Layanan Pihak Ketiga',
-                  style: TextStyle(
-                    color: primaryGreen,
-                    fontFamily: 'Inter',
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13,
-                  ),
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                '2. Penggunaan Layanan Pihak Ketiga',
+                style: TextStyle(
+                  color: primaryGreen,
+                  fontFamily: 'Inter',
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  'Foto profil dan gambar target diunggah melalui Cloudinary dalam ukuran terkompresi. Fitur Tanya Feen memproses pertanyaan lewat Google Gemini API hanya menggunakan ringkasan konteks keuangan tanpa mengirim email atau UID akun. Laporan crash teknis anonim pada versi rilis digunakan melalui Firebase Crashlytics untuk perbaikan bug.',
-                  style: TextStyle(
-                    color: primaryGreen.withValues(alpha: 0.85),
-                    fontFamily: 'Inter',
-                    fontSize: 12.5,
-                    height: 1.5,
-                  ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Foto profil dan gambar target diunggah melalui Cloudinary dalam ukuran terkompresi. Fitur Tanya Feen memproses pertanyaan lewat Google Gemini API hanya menggunakan ringkasan konteks keuangan tanpa mengirim email atau UID akun. Laporan crash teknis anonim pada versi rilis digunakan melalui Firebase Crashlytics untuk perbaikan bug.',
+                style: TextStyle(
+                  color: primaryGreen.withValues(alpha: 0.85),
+                  fontFamily: 'Inter',
+                  fontSize: 12.5,
+                  height: 1.5,
                 ),
-                const SizedBox(height: 12),
-                const Text(
-                  '3. Kendali & Hapus Akun Permanen',
-                  style: TextStyle(
-                    color: primaryGreen,
-                    fontFamily: 'Inter',
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13,
-                  ),
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                '3. Kendali & Hapus Akun Permanen',
+                style: TextStyle(
+                  color: primaryGreen,
+                  fontFamily: 'Inter',
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  'Kamu memiliki kendali penuh atas datamu dan dapat menghapus akun beserta seluruh data Firestore terkait secara permanen kapan saja melalui menu Hapus Akun di halaman Akun.',
-                  style: TextStyle(
-                    color: primaryGreen.withValues(alpha: 0.85),
-                    fontFamily: 'Inter',
-                    fontSize: 12.5,
-                    height: 1.5,
-                  ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Kamu memiliki kendali penuh atas datamu dan dapat menghapus akun beserta seluruh data Firestore terkait secara permanen kapan saja melalui menu Hapus Akun di halaman Akun.',
+                style: TextStyle(
+                  color: primaryGreen.withValues(alpha: 0.85),
+                  fontFamily: 'Inter',
+                  fontSize: 12.5,
+                  height: 1.5,
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
         actions: [

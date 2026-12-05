@@ -72,6 +72,40 @@ void main() {
     );
 
     testWidgets(
+      'AppDialogContent memakai maxHeight default 420 dan menghormati maxHeight kustom',
+      (WidgetTester tester) async {
+        _setViewport(tester, const Size(412, 915));
+
+        Future<double> measureHeight({double? maxHeight}) async {
+          await tester.pumpWidget(
+            MaterialApp(
+              home: MediaQuery(
+                data: const MediaQueryData(size: Size(412, 915)),
+                child: Scaffold(
+                  body: Center(
+                    child: AlertDialog(
+                      insetPadding: appDialogInsetPadding,
+                      contentPadding: appDialogContentPadding,
+                      content: AppDialogContent(
+                        maxHeight: maxHeight,
+                        child: const SizedBox(height: 600),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+          expect(tester.takeException(), isNull);
+          return tester.getSize(find.byType(AppDialogContent)).height;
+        }
+
+        expect(await measureHeight(), appDialogContentMaxHeight);
+        expect(await measureHeight(maxHeight: 540), 540);
+      },
+    );
+
+    testWidgets(
       'dialog cicilan tidak berubah lebar antara sisa 500 ribu dan 132 juta',
       (WidgetTester tester) async {
         Future<double> openAndMeasure(double amount) async {

@@ -31,16 +31,21 @@ double appDialogContentWidth(BuildContext context) {
 /// Bungkus isi dialog dengan lebar konsisten dan area gulir vertikal.
 class AppDialogContent extends StatelessWidget {
   final Widget child;
+  final double? maxHeight;
 
-  const AppDialogContent({super.key, required this.child});
+  const AppDialogContent({
+    super.key,
+    required this.child,
+    this.maxHeight,
+  });
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
       width: appDialogContentWidth(context),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(
-          maxHeight: appDialogContentMaxHeight,
+        constraints: BoxConstraints(
+          maxHeight: maxHeight ?? appDialogContentMaxHeight,
         ),
         child: SingleChildScrollView(child: child),
       ),

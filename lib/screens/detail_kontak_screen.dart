@@ -359,47 +359,72 @@ class _DetailKontakScreenState extends State<DetailKontakScreen> {
                       ),
                     ),
                     const SizedBox(height: 10),
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          CustomFilterChip(
+                    Row(
+                      children: [
+                        Expanded(
+                          child: CustomFilterChip(
                             label: 'Semua',
                             selected: _selectedTypeFilter == null,
+                            expand: true,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 8,
+                            ),
                             onTap: () =>
                                 setState(() => _selectedTypeFilter = null),
                           ),
-                          const SizedBox(width: 8),
-                          CustomFilterChip(
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: CustomFilterChip(
                             label: 'Transfer',
                             selected:
                                 _selectedTypeFilter == TransactionType.transfer,
+                            expand: true,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 8,
+                            ),
                             onTap: () => setState(
                               () =>
                                   _selectedTypeFilter = TransactionType.transfer,
                             ),
                           ),
-                          const SizedBox(width: 8),
-                          CustomFilterChip(
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: CustomFilterChip(
                             label: 'Hutang',
                             selected:
                                 _selectedTypeFilter == TransactionType.debt,
+                            expand: true,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 8,
+                            ),
                             onTap: () => setState(
                               () => _selectedTypeFilter = TransactionType.debt,
                             ),
                           ),
-                          const SizedBox(width: 8),
-                          CustomFilterChip(
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: CustomFilterChip(
                             label: 'Piutang',
                             selected: _selectedTypeFilter ==
                                 TransactionType.receivable,
+                            expand: true,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 8,
+                            ),
                             onTap: () => setState(
                               () => _selectedTypeFilter =
                                   TransactionType.receivable,
                             ),
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 16),
 

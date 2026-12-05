@@ -16,6 +16,7 @@ import 'package:teenancial/screens/detail_kontak_screen.dart';
 import 'package:teenancial/screens/kontak_screen.dart';
 import 'package:teenancial/screens/transfer_screen.dart';
 import 'package:teenancial/utils/currency_formatter.dart';
+import 'package:teenancial/widgets/common/custom_filter_chip.dart';
 import 'package:teenancial/widgets/transaction/contact_selection_autocomplete.dart';
 import 'package:teenancial/widgets/transaction/dompet_selection_dropdown.dart';
 import 'package:teenancial/widgets/transaction/loan_card.dart';
@@ -657,6 +658,67 @@ void main() {
           find.text('Tidak ada transaksi untuk filter ini'),
           findsOneWidget,
         );
+      },
+    );
+
+    testWidgets(
+      'DetailKontakScreen merender 4 filter riwayat sejajar 1 baris tanpa terpotong di layar sempit',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(320, 640);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        final contactProvider = ContactProvider(
+          repository: _StubContactRepo(const [budi]),
+        )..updateUser('u1');
+        final txProvider = TransactionProvider(
+          repository: _StubTxRepo(txs),
+        )..updateUser('u1');
+
+        await tester.pumpWidget(
+          MultiProvider(
+            providers: [
+              ChangeNotifierProvider<ContactProvider>.value(
+                value: contactProvider,
+              ),
+              ChangeNotifierProvider<TransactionProvider>.value(
+                value: txProvider,
+              ),
+            ],
+            child: const MaterialApp(
+              home: MediaQuery(
+                data: MediaQueryData(
+                  size: Size(320, 640),
+                  textScaler: TextScaler.linear(1.25),
+                ),
+                child: DetailKontakScreen(contactId: 'c1'),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+
+        final chips = find.byType(CustomFilterChip);
+        expect(chips, findsNWidgets(4));
+
+        final rects = List.generate(
+          4,
+          (i) => tester.getRect(chips.at(i)),
+        );
+        for (int i = 0; i < rects.length; i++) {
+          expect(rects[i].left, greaterThanOrEqualTo(0));
+          expect(rects[i].right, lessThanOrEqualTo(320));
+          expect(rects[i].top, closeTo(rects.first.top, 0.5));
+          expect(rects[i].width, closeTo(rects.first.width, 0.5));
+          if (i > 0) {
+            expect(rects[i].left, greaterThan(rects[i - 1].right));
+          }
+        }
       },
     );
   });
