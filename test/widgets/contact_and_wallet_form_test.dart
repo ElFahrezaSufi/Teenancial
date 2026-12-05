@@ -805,5 +805,72 @@ void main() {
         expect(find.text('1x cicilan'), findsOneWidget);
       },
     );
+
+    testWidgets(
+      'LoanCard memakai ikon payments_outlined yang seragam pada tombol lunas Hutang dan Piutang',
+      (WidgetTester tester) async {
+        final contactProvider = ContactProvider(
+          repository: _StubContactRepo(const []),
+        )..updateUser('u1');
+        final today = DateTime(2026, 12, 4);
+
+        final unpaidDebt = TransactionModel(
+          id: 'd_1',
+          title: 'Hutang dari Andi',
+          amount: 50000,
+          date: today,
+          categoryId: 'c11',
+          type: TransactionType.debt,
+          dompetId: 'd1',
+          counterpartyName: 'Andi',
+          dueDate: today,
+        );
+        final partialReceivable = TransactionModel(
+          id: 'r_1',
+          title: 'Piutang ke El',
+          amount: 100000,
+          date: today,
+          categoryId: 'c18',
+          type: TransactionType.receivable,
+          dompetId: 'd1',
+          counterpartyName: 'El',
+          dueDate: today.add(const Duration(days: 24)),
+        ).withPayment(
+          LoanPayment(id: 'p1', amount: 30000, date: today, dompetId: 'd1'),
+        );
+
+        await tester.pumpWidget(
+          ChangeNotifierProvider<ContactProvider>.value(
+            value: contactProvider,
+            child: MaterialApp(
+              home: Scaffold(
+                body: ListView(
+                  children: [
+                    LoanCard(
+                      item: unpaidDebt,
+                      formatCurrency: Formatters.rupiah,
+                      onMarkPaid: () {},
+                      onPayInstallment: () {},
+                    ),
+                    LoanCard(
+                      item: partialReceivable,
+                      formatCurrency: Formatters.rupiah,
+                      onMarkPaid: () {},
+                      onPayInstallment: () {},
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Bayar Lunas'), findsOneWidget);
+        expect(find.text('Lunasi Sisa'), findsOneWidget);
+        expect(find.byIcon(Icons.payments_outlined), findsNWidgets(2));
+        expect(find.byIcon(Icons.price_check), findsNothing);
+      },
+    );
   });
 }

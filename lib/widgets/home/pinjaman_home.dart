@@ -18,6 +18,59 @@ class PinjamanHome extends StatelessWidget {
     required this.onTap,
   });
 
+  /// Menyusun teks dan warna peringatan jatuh tempo gabungan (Hutang + Piutang
+  /// belum lunas) secara akurat dengan prioritas:
+  /// 1. Melewati batas waktu (`d < 0`, merah)
+  /// 2. Jatuh tempo hari ini (`d == 0`, oranye)
+  /// 3. Jatuh tempo 1 sampai 3 hari lagi (`1 <= d <= 3`, oranye)
+  static ({String text, Color color})? buildAlertSummary(
+    Iterable<TransactionModel> unpaidLoans, {
+    DateTime? now,
+  }) {
+    int overdueCount = 0;
+    int dueTodayCount = 0;
+    final List<int> soonDays = [];
+
+    for (final loan in unpaidLoans) {
+      if (loan.isPaid || loan.dueDate == null) continue;
+      final days = LoanHelper.daysUntilDue(loan.dueDate!, now: now);
+      if (days < 0) {
+        overdueCount++;
+      } else if (days == 0) {
+        dueTodayCount++;
+      } else if (days <= 3) {
+        soonDays.add(days);
+      }
+    }
+
+    if (overdueCount > 0) {
+      return (
+        text: '$overdueCount pinjaman melewati batas waktu',
+        color: LoanHelper.overdueColor,
+      );
+    }
+    if (dueTodayCount > 0) {
+      return (
+        text: '$dueTodayCount pinjaman jatuh tempo hari ini',
+        color: orangeText,
+      );
+    }
+    if (soonDays.isNotEmpty) {
+      if (soonDays.length == 1) {
+        final days = soonDays.first;
+        final label = days == 1
+            ? '1 pinjaman jatuh tempo besok'
+            : '1 pinjaman jatuh tempo $days hari lagi';
+        return (text: label, color: orangeText);
+      }
+      return (
+        text: '${soonDays.length} pinjaman jatuh tempo dalam 3 hari',
+        color: orangeText,
+      );
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final txProvider = context.watch<TransactionProvider>();
@@ -30,103 +83,103 @@ class PinjamanHome extends StatelessWidget {
     final double totalReceivable =
         unpaidReceivables.fold(0.0, (s, t) => s + t.remainingAmount);
 
-    final List<TransactionModel> allUnpaid = [
-      ...unpaidDebts,
-      ...unpaidReceivables,
-    ];
-    final int overdueCount = allUnpaid
-        .where(
-          (t) => t.dueDate != null && LoanHelper.daysUntilDue(t.dueDate!) < 0,
-        )
-        .length;
-    final int soonCount = allUnpaid.where((t) {
-      if (t.dueDate == null) return false;
-      final d = LoanHelper.daysUntilDue(t.dueDate!);
-      return d >= 0 && d <= 3;
-    }).length;
+    final alert = buildAlertSummary([...unpaidDebts, ...unpaidReceivables]);
+    final String? alertText = alert?.text;
+    final Color alertColor = alert?.color ?? primaryGreen;
 
-    String? alertText;
-    Color alertColor = primaryGreen;
-    if (overdueCount > 0) {
-      alertText = '$overdueCount pinjaman melewati batas waktu';
-      alertColor = LoanHelper.overdueColor;
-    } else if (soonCount > 0) {
-      alertText = '$soonCount pinjaman jatuh tempo dalam 3 hari';
-      alertColor = orangeText;
-    }
-
-    return GestureDetector(
-      onTap: onTap,
+    return Semantics(
+      button: true,
+      label: 'Daftar Pinjaman',
       child: CustomCard(
         backgroundColor: cardBg,
         borderRadius: 20,
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: _SummaryColumn(
-                    label: 'Hutang Saya',
-                    value: formatRupiah(totalDebt),
-                    count: unpaidDebts.length,
-                  ),
-                ),
-                Container(
-                  width: 1.5,
-                  height: 44,
-                  color: primaryGreen.withValues(alpha: 0.3),
-                ),
-                Expanded(
-                  child: _SummaryColumn(
-                    label: 'Piutang Saya',
-                    value: formatRupiah(totalReceivable),
-                    count: unpaidReceivables.length,
-                  ),
-                ),
-              ],
-            ),
-            if (alertText != null) ...[
-              const SizedBox(height: 12),
-              Row(
+        padding: EdgeInsets.zero,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(18),
+            splashColor: primaryGreen.withValues(alpha: 0.12),
+            highlightColor: primaryGreen.withValues(alpha: 0.06),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Icon(Icons.warning_amber_rounded, size: 16, color: alertColor),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      alertText,
-                      style: TextStyle(
-                        color: alertColor,
-                        fontSize: 12,
-                        fontFamily: 'Inter',
-                        fontWeight: FontWeight.w700,
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _SummaryColumn(
+                          label: 'Hutang Saya',
+                          value: formatRupiah(totalDebt),
+                          count: unpaidDebts.length,
+                        ),
                       ),
-                    ),
+                      Container(
+                        width: 1.5,
+                        height: 44,
+                        color: primaryGreen.withValues(alpha: 0.3),
+                      ),
+                      Expanded(
+                        child: _SummaryColumn(
+                          label: 'Piutang Saya',
+                          value: formatRupiah(totalReceivable),
+                          count: unpaidReceivables.length,
+                        ),
+                      ),
+                    ],
                   ),
-                  Icon(Icons.chevron_right, size: 20, color: alertColor),
+                  if (alertText != null) ...[
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.warning_amber_rounded,
+                          size: 16,
+                          color: alertColor,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            alertText,
+                            style: TextStyle(
+                              color: alertColor,
+                              fontSize: 12,
+                              fontFamily: 'Inter',
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        Icon(Icons.chevron_right, size: 20, color: alertColor),
+                      ],
+                    ),
+                  ] else ...[
+                    const SizedBox(height: 12),
+                    const Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          'Lihat detail & jatuh tempo',
+                          style: TextStyle(
+                            color: primaryGreen,
+                            fontSize: 12,
+                            fontFamily: 'Inter',
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        SizedBox(width: 4),
+                        Icon(
+                          Icons.chevron_right,
+                          size: 18,
+                          color: primaryGreen,
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
-            ] else ...[
-              const SizedBox(height: 12),
-              const Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    'Lihat detail & jatuh tempo',
-                    style: TextStyle(
-                      color: primaryGreen,
-                      fontSize: 12,
-                      fontFamily: 'Inter',
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  SizedBox(width: 4),
-                  Icon(Icons.chevron_right, size: 18, color: primaryGreen),
-                ],
-              ),
-            ],
-          ],
+            ),
+          ),
         ),
       ),
     );

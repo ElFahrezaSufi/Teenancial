@@ -410,8 +410,8 @@ class LoanCard extends StatelessWidget {
                     height: 38,
                     child: ElevatedButton.icon(
                       onPressed: onMarkPaid,
-                      icon: Icon(
-                        isDebt ? Icons.payments_outlined : Icons.price_check,
+                      icon: const Icon(
+                        Icons.payments_outlined,
                         size: 16,
                         color: Colors.white,
                       ),

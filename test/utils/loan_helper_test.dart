@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:teenancial/models/transaction_model.dart';
+import 'package:teenancial/theme/app_colors.dart';
 import 'package:teenancial/utils/loan_helper.dart';
+import 'package:teenancial/widgets/home/pinjaman_home.dart';
 
 void main() {
   group('LoanHelper', () {
@@ -123,6 +125,73 @@ void main() {
         expect(LoanHelper.isDirectFullSettlement(legacyPaid), isTrue);
         expect(LoanHelper.paymentBadgeLabel(legacyPaid), 'Bayar Penuh');
         expect(LoanHelper.paymentHistoryLabel(legacyPaid), 'Detail Pelunasan');
+      },
+    );
+
+    test(
+      'PinjamanHome.buildAlertSummary membedakan terlambat, jatuh tempo hari ini, besok, 2-3 hari, dan jamak untuk hutang & piutang',
+      () {
+        final refNow = DateTime(2026, 12, 4, 12, 0);
+        final dueTodayDebt = buildLoan(
+          type: TransactionType.debt,
+          dueDate: DateTime(2026, 12, 4),
+        );
+        final dueTodayRec = buildLoan(
+          type: TransactionType.receivable,
+          dueDate: DateTime(2026, 12, 4),
+        );
+        final dueTomorrow = buildLoan(dueDate: DateTime(2026, 12, 5));
+        final dueIn2Days = buildLoan(dueDate: DateTime(2026, 12, 6));
+        final overdue = buildLoan(dueDate: DateTime(2026, 12, 2));
+        final farFuture = buildLoan(dueDate: DateTime(2026, 12, 20));
+
+        // Jatuh tempo hari ini -> tidak lagi tampil "dalam 3 hari"
+        final todayAlert =
+            PinjamanHome.buildAlertSummary([dueTodayDebt], now: refNow);
+        expect(todayAlert?.text, '1 pinjaman jatuh tempo hari ini');
+        expect(todayAlert?.color, orangeText);
+
+        // Gabungan hutang + piutang jatuh tempo hari ini
+        final twoTodayAlert = PinjamanHome.buildAlertSummary(
+          [dueTodayDebt, dueTodayRec],
+          now: refNow,
+        );
+        expect(twoTodayAlert?.text, '2 pinjaman jatuh tempo hari ini');
+
+        // Prioritas tertinggi tetap melewati batas waktu (merah)
+        final overdueAlert = PinjamanHome.buildAlertSummary(
+          [dueTodayDebt, overdue],
+          now: refNow,
+        );
+        expect(overdueAlert?.text, '1 pinjaman melewati batas waktu');
+        expect(overdueAlert?.color, LoanHelper.overdueColor);
+
+        // 1 pinjaman besok vs 2 hari lagi vs beberapa pinjaman dalam 1-3 hari
+        expect(
+          PinjamanHome.buildAlertSummary([dueTomorrow], now: refNow)?.text,
+          '1 pinjaman jatuh tempo besok',
+        );
+        expect(
+          PinjamanHome.buildAlertSummary([dueIn2Days], now: refNow)?.text,
+          '1 pinjaman jatuh tempo 2 hari lagi',
+        );
+        expect(
+          PinjamanHome.buildAlertSummary(
+            [dueTomorrow, dueIn2Days],
+            now: refNow,
+          )?.text,
+          '2 pinjaman jatuh tempo dalam 3 hari',
+        );
+
+        // Jauh hari atau sudah lunas -> null
+        expect(PinjamanHome.buildAlertSummary([farFuture], now: refNow), isNull);
+        expect(
+          PinjamanHome.buildAlertSummary(
+            [buildLoan(dueDate: DateTime(2026, 12, 4), isPaid: true)],
+            now: refNow,
+          ),
+          isNull,
+        );
       },
     );
   });
