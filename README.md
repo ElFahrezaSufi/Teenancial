@@ -18,6 +18,9 @@ Teenancial adalah aplikasi manajemen keuangan Android berbasis Flutter dan Fireb
 - **Mode Offline (*Read-Only Cache*) & Observabilitas:** Banner status koneksi global, baca cepat dari cache lokal Firestore saat offline, pengamanan ramah untuk aksi tulis saat offline, sinkronisasi otomatis saat kembali online, global error boundary, `AppLogger` terstruktur ber-sanitasi PII, serta integrasi **Firebase Crashlytics** untuk pemantauan error di APK rilis.
 - **Cek Pembaruan & Transparansi Privasi:** Pemeriksaan pembaruan aplikasi otomatis (senyap 1x per sesi saat online) maupun manual lewat **Akun -> Tentang Teenancial -> Cek Pembaruan** langsung dari **GitHub Releases** dengan tautan unduh APK satu klik, serta ringkasan **Kebijakan Privasi** yang mudah diakses di halaman Akun.
 
+## Link Mockup Figma
+https://www.figma.com/design/nfQywNBZm9SyGnhbZtiyUR/Pemmob?node-id=0-1&t=Rq1zP98X5FWPIEVN-1
+
 ## Kelompok Pura-Pura Galiat (KOM C)
 
 1. El Fahreza Sufi - 241401042
