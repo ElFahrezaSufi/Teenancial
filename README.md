@@ -21,6 +21,12 @@ Teenancial adalah aplikasi manajemen keuangan Android berbasis Flutter dan Fireb
 ## Link Mockup Figma
 https://www.figma.com/design/nfQywNBZm9SyGnhbZtiyUR/Pemmob?node-id=0-1&t=Rq1zP98X5FWPIEVN-1
 
+## Preview Aplikasi
+|  |  |  |
+|:---:|:---:|:---:|
+| <img src="assets/readme/1.jpeg" width="100%"> | <img src="assets/readme/2.jpeg" width="100%"> | <img src="assets/readme/3.jpeg" width="100%"> |
+| <img src="assets/readme/4.jpeg" width="100%"> | <img src="assets/readme/5.jpeg" width="100%"> | <img src="assets/readme/6.jpeg" width="100%"> |
+
 ## Kelompok Pura-Pura Galiat (KOM C)
 
 1. El Fahreza Sufi - 241401042
